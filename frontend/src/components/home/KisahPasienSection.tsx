@@ -4,6 +4,7 @@ import { LocalizedText, useLanguage } from '@/components/LanguageProvider';
 
 import { useState } from 'react';
 import Link from 'next/link';
+import AuthImage from '@/components/Shared/AuthImage';
 import { Article } from '@/types';
 import { stripHtml } from '@/lib/sanitizeHtml';
 
@@ -123,83 +124,116 @@ export default function KisahPasienSection({
             <div className="relative">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                 {currentArticles.map((article, index) => (
-                  <div key={article.id} className="group">
-                    <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 p-6 md:p-8 h-full border border-gray-100 group-hover:border-yellow-200">
-                      {/* Quote Icon */}
-                      <div className="flex justify-between items-start mb-6">
-                        <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center group-hover:bg-yellow-200 transition-colors">
-                          <svg
-                            className="w-6 h-6 text-yellow-600"
-                            fill="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h4v10h-10z" />
-                          </svg>
+                  <Link
+                    key={article.id}
+                    href={`/artikel-kesehatan/${article.slug}`}
+                    aria-label={`${translateLabel('Baca Kisah Lengkap')}: ${article.title}`}
+                    className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-600 focus-visible:ring-offset-4"
+                  >
+                    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-lg transition-all duration-300 hover:shadow-xl group-hover:border-yellow-200">
+                      {article.imageUrl && (
+                        <div className="aspect-[16/9] w-full shrink-0 overflow-hidden bg-[#f4efe4]">
+                          <AuthImage
+                            src={article.imageUrl}
+                            alt={article.title}
+                            className="h-full w-full object-cover object-top transition-transform duration-500 motion-safe:group-hover:scale-105"
+                          />
                         </div>
-                        <div className="flex gap-1">
-                          {[...Array(5)].map((_, i) => (
+                      )}
+                      <div className="flex flex-1 flex-col p-6 md:p-8">
+                        {/* Quote Icon */}
+                        <div className="flex justify-between items-start mb-6">
+                          <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center group-hover:bg-yellow-200 transition-colors">
                             <svg
-                              key={i}
-                              className="w-4 h-4 text-yellow-400 fill-current"
-                              viewBox="0 0 20 20"
+                              className="w-6 h-6 text-yellow-600"
+                              fill="currentColor"
+                              viewBox="0 0 24 24"
                             >
-                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                              <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h4v10h-10z" />
                             </svg>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Testimonial Content */}
-                      <blockquote className="text-gray-700 text-base md:text-lg leading-relaxed mb-6 italic">
-                        "<LocalizedText value={getShortExcerpt(article)} />"
-                      </blockquote>
-
-                      {/* Patient Info */}
-                      <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
-                          <LocalizedText value={article.title.charAt(0)} />
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-gray-900 text-lg">
-                            <LocalizedText value={article.title} />
-                          </h4>
-                          <p className="text-yellow-600 font-medium text-sm">
-                            <LocalizedText
-                              value={
-                                article.category === 'kisah-pasien'
-                                  ? 'Pasien RAHO Club'
-                                  : article.category
-                              }
-                            />
-                          </p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                            <span className="text-green-600 text-xs font-medium">
-                              <LocalizedText value={'Verified Patient'} />
-                            </span>
+                          </div>
+                          <div className="flex gap-1">
+                            {[...Array(5)].map((_, i) => (
+                              <svg
+                                key={i}
+                                className="w-4 h-4 text-yellow-400 fill-current"
+                                viewBox="0 0 20 20"
+                              >
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                              </svg>
+                            ))}
                           </div>
                         </div>
-                      </div>
 
-                      {/* Condition Badge */}
-                      <div className="mt-4 pt-4 border-t border-gray-100">
-                        <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-medium">
-                          <svg
-                            className="w-3 h-3"
-                            fill="currentColor"
-                            viewBox="0 0 20 20"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                          <LocalizedText value={'Kondisi Teratasi'} />
-                        </span>
+                        {/* Testimonial Content */}
+                        <blockquote className="text-gray-700 text-base md:text-lg leading-relaxed mb-6 italic">
+                          "<LocalizedText value={getShortExcerpt(article)} />"
+                        </blockquote>
+
+                        {/* Patient Info */}
+                        <div className="flex items-center gap-4">
+                          <div className="w-14 h-14 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                            <LocalizedText value={article.title.charAt(0)} />
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-gray-900 text-lg">
+                              <LocalizedText value={article.title} />
+                            </h4>
+                            <p className="text-yellow-600 font-medium text-sm">
+                              <LocalizedText
+                                value={
+                                  article.category === 'kisah-pasien'
+                                    ? 'Pasien RAHO Club'
+                                    : article.category
+                                }
+                              />
+                            </p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                              <span className="text-green-600 text-xs font-medium">
+                                <LocalizedText value={'Verified Patient'} />
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Condition Badge */}
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                          <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-medium">
+                            <svg
+                              className="w-3 h-3"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                            <LocalizedText value={'Kondisi Teratasi'} />
+                          </span>
+                          <span className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-700 group-hover:text-yellow-800">
+                            <LocalizedText value={'Baca Kisah Lengkap'} />
+                            <svg
+                              aria-hidden="true"
+                              className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M5 12h14m-6-6 6 6-6 6"
+                              />
+                            </svg>
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
 
