@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocalizedArticle } from '@/components/LanguageProvider';
 import Link from 'next/link';
 import Script from 'next/script';
 import {
@@ -29,7 +30,7 @@ export default function ArticleDetailClient({
   initialArticle: Article;
   initialRelatedArticles: Article[];
 }) {
-  const article = initialArticle;
+  const article = useLocalizedArticle(initialArticle);
   const relatedArticles = initialRelatedArticles;
 
   const summary = getArticleSummary(article);

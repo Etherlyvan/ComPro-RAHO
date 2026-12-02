@@ -47,7 +47,7 @@ export const getArticleBySlug = async (req: Request, res: Response): Promise<voi
 
 export const createArticle = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { title, slug, content, excerpt, author, category, published } = req.body;
+    const { title, slug, content, excerpt, author, category, published, titleEn, contentEn, excerptEn } = req.body;
     let imageUrl: string | null = null;
 
     if (req.file) {
@@ -57,6 +57,9 @@ export const createArticle = async (req: Request, res: Response): Promise<void> 
     const article = await prisma.article.create({
       data: {
         title,
+        titleEn,
+        contentEn,
+        excerptEn,
         slug,
         content,
         excerpt: excerpt || '',
@@ -76,7 +79,7 @@ export const createArticle = async (req: Request, res: Response): Promise<void> 
 
 export const updateArticle = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { title, slug, content, excerpt, author, category, published } = req.body;
+    const { title, slug, content, excerpt, author, category, published, titleEn, contentEn, excerptEn } = req.body;
     const existingArticle = await prisma.article.findUnique({
       where: { id: req.params.id },
     });
@@ -99,6 +102,9 @@ export const updateArticle = async (req: Request, res: Response): Promise<void> 
       where: { id: req.params.id },
       data: {
         title,
+        titleEn,
+        contentEn,
+        excerptEn,
         slug,
         content,
         excerpt: excerpt || '',

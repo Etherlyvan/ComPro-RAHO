@@ -1,4 +1,7 @@
 export interface Article {
+  titleEn?: string | null;
+  contentEn?: string | null;
+  excerptEn?: string | null;
   id: string;
   title: string;
   slug: string;

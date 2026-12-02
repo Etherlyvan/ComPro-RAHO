@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import Link from 'next/link';
+import { translationComplete, hasText } from '@/lib/articleTranslation';
 import { Article } from '@/types';
 import AuthImage from '@/components/Shared/AuthImage';
 import { useRequireAuth } from '@/hooks/useAuth';
@@ -13,6 +14,7 @@ export default function AdminArticles() {
   const { isAuthenticated, loading: authLoading } = useRequireAuth();
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
+  const [translationFilter, setTranslationFilter] = useState('all');
   const [filter, setFilter] = useState<string>('all');
 
   useEffect(() => {
@@ -45,9 +47,7 @@ export default function AdminArticles() {
     }
   };
 
-  const filteredArticles = filter === 'all' 
-    ? articles 
-    : articles.filter(a => a.category === filter);
+  const filteredArticles = articles.filter(a => (filter === 'all' || a.category === filter) && (translationFilter === 'all' || (translationFilter === 'complete' ? translationComplete(a) : !translationComplete(a))));
 
   const getCategoryLabel = (category: string) => {
     const labels: { [key: string]: string } = {
@@ -154,6 +154,7 @@ export default function AdminArticles() {
           </div>
         </div>
 
+        <label className="mb-6 block">Terjemahan Inggris<select className="ml-3 rounded border p-2" value={translationFilter} onChange={e => setTranslationFilter(e.target.value)}><option value="all">Semua artikel</option><option value="missing">Belum lengkap ({articles.filter(a => !translationComplete(a)).length})</option><option value="complete">Lengkap ({articles.filter(translationComplete).length})</option></select></label>
         {/* Articles Table */}
         {loading ? (
           <div className="text-center py-12">
@@ -227,7 +228,7 @@ export default function AdminArticles() {
                           : 'bg-gray-100 text-gray-800'
                       }`}>
                         {article.published ? 'Published' : 'Draft'}
-                      </span>
+                      </span><p className="mt-2 text-xs text-gray-600">{translationComplete(article) ? 'EN lengkap' : (hasText(article.titleEn) || hasText(article.contentEn) || hasText(article.excerptEn)) ? 'EN sebagian' : 'Belum ada EN'}</p>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {new Date(article.createdAt).toLocaleDateString('id-ID')}
@@ -241,10 +242,10 @@ export default function AdminArticles() {
                         Lihat
                       </Link>
                       <Link
-                        href={`/admin/articles/edit/${article.id}`}
+                        href={`/admin/articles/edit/${article.id}#translation`}
                         className="text-yellow-600 hover:text-yellow-900 mr-4"
                       >
-                        Edit
+                        {translationComplete(article) ? 'Edit Terjemahan' : 'Buat / Lengkapi Terjemahan'}
                       </Link>
                       <button
                         onClick={() => handleDelete(article.id)}

@@ -1,3 +1,5 @@
+'use client';
+import { useLocalizedArticle } from '@/components/LanguageProvider';
 import Link from 'next/link';
 import { ArrowUpRight, CalendarDays, Clock, Newspaper } from 'lucide-react';
 import AuthImage from '@/components/Shared/AuthImage';
@@ -14,6 +16,7 @@ interface ArticleCardProps {
 }
 
 export default function ArticleCard({ article }: ArticleCardProps) {
+  article = useLocalizedArticle(article);
   const readingTime = getReadingTime(article.content);
   const summary = getArticleSummary(article);
   const authorInitial = (article.author || 'R').charAt(0).toUpperCase();

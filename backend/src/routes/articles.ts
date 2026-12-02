@@ -1,8 +1,12 @@
+import { authenticate } from '../middleware/auth';
+import { generateArticleTranslation } from '../controllers/translationController';
 import express from 'express';
 import { upload } from '../middleware/upload';
 import * as articleController from '../controllers/articleController';
 
 const router = express.Router();
+
+router.post('/translate', authenticate, generateArticleTranslation);
 
 router.get('/', articleController.getAllArticles);
 router.get('/by-id/:id', articleController.getArticleById);

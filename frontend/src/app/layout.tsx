@@ -1,3 +1,4 @@
+import LanguageProvider from '@/components/LanguageProvider';
 import './globals.css';
 import type { Metadata } from 'next';
 import { Poppins } from 'next/font/google';
@@ -134,7 +135,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         
-        <LayoutContent>{children}</LayoutContent>
+        <LanguageProvider><LayoutContent>{children}</LayoutContent></LanguageProvider>
       </body>
     </html>
   );

@@ -9,6 +9,9 @@ datasource db {
 }
 
 model Article {
+  titleEn String?
+  contentEn String?
+  excerptEn String?
   id          String   @id @default(uuid())
   title       String
   slug        String   @unique
