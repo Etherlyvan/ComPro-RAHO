@@ -1,4 +1,5 @@
 'use client';
+import { LocalizedText, useLanguage } from '@/components/LanguageProvider';
 
 import { useLocalizedArticle } from '@/components/LanguageProvider';
 import Link from 'next/link';
@@ -30,20 +31,24 @@ export default function ArticleDetailClient({
   initialArticle: Article;
   initialRelatedArticles: Article[];
 }) {
+  const { t: translateLabel } = useLanguage();
   const article = useLocalizedArticle(initialArticle);
   const relatedArticles = initialRelatedArticles;
 
   const summary = getArticleSummary(article);
+  const { locale } = useLanguage();
   const readingTime = getReadingTime(article.content);
   const categoryLabel = getCategoryLabel(article.category);
-  const publishedDate = formatArticleDate(article.createdAt);
-  const updatedDate = formatArticleDate(article.updatedAt);
+  const publishedDate = formatArticleDate(article.createdAt, undefined, locale);
+  const updatedDate = formatArticleDate(article.updatedAt, undefined, locale);
 
   const articleJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: article.title,
-    image: article.imageUrl ? `${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '')}${article.imageUrl}` : undefined,
+    image: article.imageUrl
+      ? `${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '')}${article.imageUrl}`
+      : undefined,
     author: {
       '@type': 'Person',
       name: article.author,
@@ -90,39 +95,40 @@ export default function ArticleDetailClient({
               className="mb-8 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 backdrop-blur transition-colors hover:text-[#F4D98A]"
             >
               <ArrowLeft className="h-4 w-4" />
-              Artikel Kesehatan
+              <LocalizedText value={'Artikel Kesehatan'} />
             </Link>
 
             <div className="max-w-4xl">
               <div className="mb-5 flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-2 rounded-lg bg-[#F4D98A] px-3 py-1.5 text-sm font-bold text-[#171717]">
                   <Tag className="h-4 w-4" />
-                  {categoryLabel}
+                  <LocalizedText value={categoryLabel} />
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold text-white/80 backdrop-blur">
                   <Clock className="h-4 w-4 text-[#F4D98A]" />
-                  {readingTime} menit baca
+                  <LocalizedText value={readingTime} />{' '}
+                  <LocalizedText value={' menit baca'} />
                 </span>
               </div>
 
               <h1 className="text-3xl font-bold leading-tight sm:text-5xl lg:text-6xl">
-                {article.title}
+                <LocalizedText value={article.title} />
               </h1>
 
               {summary && (
                 <p className="mt-6 max-w-3xl text-base leading-7 text-white/75 sm:text-lg">
-                  {summary}
+                  <LocalizedText value={summary} />
                 </p>
               )}
 
               <div className="mt-8 flex flex-wrap gap-3 text-sm text-white/75">
                 <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/10 px-3 py-2 backdrop-blur">
                   <User className="h-4 w-4 text-[#F4D98A]" />
-                  {article.author}
+                  <LocalizedText value={article.author} />
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/10 px-3 py-2 backdrop-blur">
                   <CalendarDays className="h-4 w-4 text-[#F4D98A]" />
-                  {publishedDate}
+                  <LocalizedText value={publishedDate} />
                 </span>
               </div>
             </div>
@@ -134,24 +140,40 @@ export default function ArticleDetailClient({
             <aside className="order-2 lg:order-1 lg:sticky lg:top-28 lg:self-start">
               <div className="rounded-lg border border-[#eadfca] bg-white p-5 shadow-sm">
                 <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#B69133]">
-                  Info Artikel
+                  <LocalizedText value={'Info Artikel'} />
                 </p>
                 <dl className="mt-5 space-y-4 text-sm">
                   <div>
-                    <dt className="text-gray-500">Kategori</dt>
-                    <dd className="mt-1 font-semibold text-gray-950">{categoryLabel}</dd>
+                    <dt className="text-gray-500">
+                      <LocalizedText value={'Kategori'} />
+                    </dt>
+                    <dd className="mt-1 font-semibold text-gray-950">
+                      <LocalizedText value={categoryLabel} />
+                    </dd>
                   </div>
                   <div>
-                    <dt className="text-gray-500">Penulis</dt>
-                    <dd className="mt-1 font-semibold text-gray-950">{article.author}</dd>
+                    <dt className="text-gray-500">
+                      <LocalizedText value={'Penulis'} />
+                    </dt>
+                    <dd className="mt-1 font-semibold text-gray-950">
+                      <LocalizedText value={article.author} />
+                    </dd>
                   </div>
                   <div>
-                    <dt className="text-gray-500">Dipublikasikan</dt>
-                    <dd className="mt-1 font-semibold text-gray-950">{publishedDate}</dd>
+                    <dt className="text-gray-500">
+                      <LocalizedText value={'Dipublikasikan'} />
+                    </dt>
+                    <dd className="mt-1 font-semibold text-gray-950">
+                      <LocalizedText value={publishedDate} />
+                    </dd>
                   </div>
                   <div>
-                    <dt className="text-gray-500">Diperbarui</dt>
-                    <dd className="mt-1 font-semibold text-gray-950">{updatedDate}</dd>
+                    <dt className="text-gray-500">
+                      <LocalizedText value={'Diperbarui'} />
+                    </dt>
+                    <dd className="mt-1 font-semibold text-gray-950">
+                      <LocalizedText value={updatedDate} />
+                    </dd>
                   </div>
                 </dl>
 
@@ -159,9 +181,15 @@ export default function ArticleDetailClient({
                   <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-[#F4D98A] text-[#171717]">
                     <MessageCircle className="h-5 w-5" />
                   </div>
-                  <p className="font-semibold">Butuh arahan lebih lanjut?</p>
+                  <p className="font-semibold">
+                    <LocalizedText value={'Butuh arahan lebih lanjut?'} />
+                  </p>
                   <p className="mt-2 text-sm leading-6 text-white/65">
-                    Diskusikan kondisi Anda bersama tim RAHO Premier.
+                    <LocalizedText
+                      value={
+                        'Diskusikan kondisi Anda bersama tim RAHO Premier.'
+                      }
+                    />
                   </p>
                   <a
                     href="https://api.whatsapp.com/send?phone=6287766677055&text=Halo%2C%20saya%20mendapatkan%20informasi%20tentang%20Raho%20Premier%20dari%20website.%20Saya%20tertarik%20untuk%20mengetahui%20lebih%20lanjut%20mengenai%20layanan%20yang%20tersedia.%20Bisa%20dibantu%20penjelasannya%3F"
@@ -169,7 +197,7 @@ export default function ArticleDetailClient({
                     rel="noopener noreferrer"
                     className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#F4D98A] px-4 py-2 text-sm font-bold text-[#171717] transition-colors hover:bg-[#D6B85A]"
                   >
-                    Konsultasi Gratis
+                    <LocalizedText value={'Konsultasi Gratis'} />
                     <MessageCircle className="h-4 w-4" />
                   </a>
                 </div>
@@ -181,9 +209,9 @@ export default function ArticleDetailClient({
                 <figure className="border-b border-[#eadfca] bg-[#f4efe4]">
                   <AuthImage
                     src={article.imageUrl}
-                    alt={article.title}
+                    alt={translateLabel(article.title ?? '')}
                     data-lightbox-image="true"
-                    data-lightbox-title={article.title}
+                    data-lightbox-title={translateLabel(article.title ?? '')}
                     className="h-64 w-full cursor-zoom-in object-cover sm:h-96 lg:h-[480px]"
                   />
                 </figure>
@@ -192,7 +220,9 @@ export default function ArticleDetailClient({
               <div className="min-w-0 px-5 py-8 sm:p-8 lg:p-10">
                 <div
                   className="prose prose-base max-w-none min-w-0 text-gray-700 prose-headings:font-bold prose-headings:text-gray-950 prose-h2:mt-10 prose-h2:text-3xl prose-h3:mt-8 prose-h3:text-2xl prose-p:leading-8 prose-a:text-[#B69133] prose-a:no-underline prose-strong:text-gray-950 prose-blockquote:border-l-[#B69133] prose-blockquote:bg-[#fff8e6] prose-blockquote:px-5 prose-blockquote:py-3 prose-blockquote:not-italic prose-li:marker:text-[#B69133] sm:prose-lg [&_*]:max-w-full [&_*]:!whitespace-normal [&_*]:break-words [&_*]:[overflow-wrap:anywhere] [&_*]:[word-break:break-word] [&_a:hover]:text-[#8B6F2E]"
-                  dangerouslySetInnerHTML={{ __html: renderArticleContent(article.content) }}
+                  dangerouslySetInnerHTML={{
+                    __html: renderArticleContent(article.content),
+                  }}
                 />
               </div>
             </article>
@@ -200,7 +230,10 @@ export default function ArticleDetailClient({
         </section>
       </main>
 
-      <RelatedArticlesSection articles={relatedArticles} currentArticleId={article.id} />
+      <RelatedArticlesSection
+        articles={relatedArticles}
+        currentArticleId={article.id}
+      />
     </>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { LocalizedText, useLanguage } from '@/components/LanguageProvider';
 
 import { useEffect, useState } from 'react';
 import { Maximize2, X } from 'lucide-react';
@@ -14,7 +15,8 @@ function getLightboxImage(trigger: HTMLElement): LightboxImage | null {
       ? trigger
       : trigger.querySelector<HTMLImageElement>('img');
   const imageSrc = nestedImage?.currentSrc || nestedImage?.src || '';
-  const explicitSrc = trigger.dataset.lightboxSrc || nestedImage?.dataset.lightboxSrc || '';
+  const explicitSrc =
+    trigger.dataset.lightboxSrc || nestedImage?.dataset.lightboxSrc || '';
   const src = imageSrc.startsWith('blob:') ? imageSrc : explicitSrc || imageSrc;
 
   if (!src) {
@@ -32,6 +34,7 @@ function getLightboxImage(trigger: HTMLElement): LightboxImage | null {
 }
 
 export default function ImageLightbox() {
+  const { t: translateLabel } = useLanguage();
   const [activeImage, setActiveImage] = useState<LightboxImage | null>(null);
 
   useEffect(() => {
@@ -41,7 +44,9 @@ export default function ImageLightbox() {
 
       const trigger = target.closest<HTMLElement>('[data-lightbox-image]');
       const proseImage =
-        target instanceof HTMLImageElement && target.closest('.prose') ? target : null;
+        target instanceof HTMLImageElement && target.closest('.prose')
+          ? target
+          : null;
 
       const lightboxTrigger = trigger || proseImage;
       if (!lightboxTrigger) return;
@@ -90,7 +95,7 @@ export default function ImageLightbox() {
       className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/85 px-4 py-6 backdrop-blur-md sm:px-6"
       role="dialog"
       aria-modal="true"
-      aria-label={activeImage.title}
+      aria-label={translateLabel(activeImage.title ?? '')}
       onClick={() => setActiveImage(null)}
     >
       <div
@@ -102,13 +107,15 @@ export default function ImageLightbox() {
             <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/15 text-[#F4D98A]">
               <Maximize2 className="h-5 w-5" />
             </span>
-            <p className="truncate text-sm font-semibold sm:text-base">{activeImage.title}</p>
+            <p className="truncate text-sm font-semibold sm:text-base">
+              <LocalizedText value={activeImage.title} />
+            </p>
           </div>
           <button
             type="button"
             onClick={() => setActiveImage(null)}
             className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/10 text-white transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4D98A]"
-            aria-label="Tutup preview gambar"
+            aria-label={translateLabel('Tutup preview gambar')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -117,7 +124,7 @@ export default function ImageLightbox() {
         <div className="overflow-hidden rounded-2xl border border-white/15 bg-white/10 p-2 shadow-2xl shadow-black/50 backdrop-blur">
           <img
             src={activeImage.src}
-            alt={activeImage.title}
+            alt={translateLabel(activeImage.title ?? '')}
             className="mx-auto max-h-[78dvh] max-w-full rounded-xl object-contain"
           />
         </div>

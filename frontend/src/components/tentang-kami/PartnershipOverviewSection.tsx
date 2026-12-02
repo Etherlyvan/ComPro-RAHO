@@ -1,3 +1,5 @@
+'use client';
+import { LocalizedText, useLanguage } from '@/components/LanguageProvider';
 import {
   ArrowRight,
   BookOpenCheck,
@@ -8,12 +10,14 @@ import {
   UsersRound,
 } from 'lucide-react';
 
-const WHATSAPP_URL = 'https://api.whatsapp.com/send?phone=6287766677055&text=Halo%2C%20saya%20mendapatkan%20informasi%20tentang%20Raho%20Premier%20dari%20website.%20Saya%20tertarik%20untuk%20mengetahui%20lebih%20lanjut%20mengenai%20layanan%20yang%20tersedia.%20Bisa%20dibantu%20penjelasannya%3F';
+const WHATSAPP_URL =
+  'https://api.whatsapp.com/send?phone=6287766677055&text=Halo%2C%20saya%20mendapatkan%20informasi%20tentang%20Raho%20Premier%20dari%20website.%20Saya%20tertarik%20untuk%20mengetahui%20lebih%20lanjut%20mengenai%20layanan%20yang%20tersedia.%20Bisa%20dibantu%20penjelasannya%3F';
 
 const benefitCards = [
   {
     title: 'Harga Khusus Partner',
-    description: 'Nikmati akses harga yang lebih kompetitif untuk produk tertentu.',
+    description:
+      'Nikmati akses harga yang lebih kompetitif untuk produk tertentu.',
     image: '/assets/technology.jpg',
     Icon: Tags,
   },
@@ -38,8 +42,12 @@ const benefitCards = [
 ];
 
 export default function PartnershipOverviewSection() {
+  const { t: translateLabel } = useLanguage();
   return (
-    <section id="partnership-overview" className="relative scroll-mt-24 overflow-hidden py-8 md:py-12">
+    <section
+      id="partnership-overview"
+      className="relative scroll-mt-24 overflow-hidden py-8 md:py-12"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="relative overflow-hidden rounded-2xl bg-white/[0.82] p-5 shadow-xl shadow-black/5 ring-1 ring-[#eadfca] sm:p-8 lg:p-10">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_8%_8%,rgba(239,38,38,0.1)_0,rgba(239,38,38,0)_24%),radial-gradient(circle_at_96%_92%,rgba(214,184,90,0.16)_0,rgba(214,184,90,0)_28%)]" />
@@ -50,19 +58,23 @@ export default function PartnershipOverviewSection() {
           <div className="relative">
             <div className="mx-auto mb-7 flex w-fit items-center gap-2 rounded-full border border-[#EF2626] bg-white/80 px-4 py-2 text-xs font-semibold text-gray-900 shadow-sm">
               <Star className="h-3.5 w-3.5 fill-[#EF2626] text-[#EF2626]" />
-              Partnership
+              <LocalizedText value={'Partnership'} />
             </div>
 
             <div className="mx-auto max-w-4xl text-center">
               <h2 className="font-display text-[44px] font-extrabold leading-none text-[#151515] sm:text-[58px] lg:text-[70px]">
-                Bertumbuh Bersama,
+                <LocalizedText value={'Bertumbuh Bersama,'} />
                 <br />
-                <span className="text-[#EF2626]">Partner Kami</span>
+                <span className="text-[#EF2626]">
+                  <LocalizedText value={'Partner Kami'} />
+                </span>
               </h2>
               <p className="mx-auto mt-7 max-w-2xl text-sm leading-6 text-gray-600">
-                Program partnership Raho Premier dirancang untuk mendukung pengembangan komunitas
-                melalui akses edukasi, jaringan kolaborasi, dan berbagai manfaat eksklusif yang
-                membantu partner berkembang secara berkelanjutan.
+                <LocalizedText
+                  value={
+                    'Program partnership Raho Premier dirancang untuk mendukung pengembangan komunitas melalui akses edukasi, jaringan kolaborasi, dan berbagai manfaat eksklusif yang membantu partner berkembang secara berkelanjutan.'
+                  }
+                />
               </p>
             </div>
 
@@ -76,19 +88,19 @@ export default function PartnershipOverviewSection() {
                     <Icon className="h-9 w-9 fill-current stroke-[1.8]" />
                   </div>
                   <h3 className="mx-auto min-h-[58px] max-w-[150px] text-lg font-bold leading-tight text-[#4b4b4b]">
-                    {title}
+                    <LocalizedText value={title} />
                   </h3>
                   <div className="mx-auto my-3 h-0.5 w-16 rounded-full bg-[#EF2626]" />
                   <p className="mx-auto mb-4 min-h-[44px] max-w-[180px] text-xs leading-5 text-gray-500">
-                    {description}
+                    <LocalizedText value={description} />
                   </p>
                   <div className="overflow-hidden rounded-md bg-[#f8f6f1]">
                     <img
                       src={image}
-                      alt={title}
+                      alt={translateLabel(title ?? '')}
                       loading="lazy"
                       data-lightbox-image="true"
-                      data-lightbox-title={title}
+                      data-lightbox-title={translateLabel(title ?? '')}
                       className="h-24 w-full cursor-zoom-in object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
@@ -101,10 +113,12 @@ export default function PartnershipOverviewSection() {
                 <div className="overflow-hidden rounded-[1.5rem]">
                   <img
                     src="/assets/team-doctors.png"
-                    alt="Kolaborasi partner Raho Premier"
+                    alt={translateLabel('Kolaborasi partner Raho Premier')}
                     loading="lazy"
                     data-lightbox-image="true"
-                    data-lightbox-title="Kolaborasi partner Raho Premier"
+                    data-lightbox-title={translateLabel(
+                      'Kolaborasi partner Raho Premier',
+                    )}
                     className="h-72 w-full cursor-zoom-in object-cover sm:h-80 lg:h-[340px]"
                   />
                 </div>
@@ -113,18 +127,23 @@ export default function PartnershipOverviewSection() {
               <div>
                 <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#D6B85A] bg-white/75 px-4 py-2 text-xs font-semibold text-gray-900 shadow-sm">
                   <Star className="h-3.5 w-3.5 fill-[#EF2626] text-[#EF2626]" />
-                  Lingkup Partnership
+                  <LocalizedText value={'Lingkup Partnership'} />
                 </div>
                 <h3 className="max-w-2xl text-3xl font-bold leading-tight text-[#4b4b4b] sm:text-4xl">
-                  Untuk{' '}
+                  <LocalizedText value={'Untuk'} />
+                  <LocalizedText value={' '} />
                   <span className="text-[#EF2626]">
-                    Dokter, Instansi, Klinik, atau Rumah Sakit
+                    <LocalizedText
+                      value={'Dokter, Instansi, Klinik, atau Rumah Sakit'}
+                    />
                   </span>
                 </h3>
                 <p className="mt-6 max-w-2xl text-sm leading-7 text-gray-700 sm:text-base">
-                  Program Partnership Raho Premier menghadirkan kolaborasi bagi dokter, klinik,
-                  institusi kesehatan, dan praktisi yang ingin mengembangkan layanan kesehatan
-                  berbasis edukasi, wellness modern, dan inovasi teknologi.
+                  <LocalizedText
+                    value={
+                      'Program Partnership Raho Premier menghadirkan kolaborasi bagi dokter, klinik, institusi kesehatan, dan praktisi yang ingin mengembangkan layanan kesehatan berbasis edukasi, wellness modern, dan inovasi teknologi.'
+                    }
+                  />
                 </p>
                 <a
                   href={WHATSAPP_URL}
@@ -133,7 +152,7 @@ export default function PartnershipOverviewSection() {
                   className="mt-7 inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full bg-[#EF2626] px-8 text-sm font-semibold text-white shadow-lg shadow-red-500/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#d91f1f]"
                 >
                   <HeartHandshake className="h-5 w-5" />
-                  Gabung Partnership
+                  <LocalizedText value={'Gabung Partnership'} />
                   <ArrowRight className="h-5 w-5" />
                 </a>
               </div>

@@ -1,3 +1,5 @@
+'use client';
+import { LocalizedText, useLanguage } from '@/components/LanguageProvider';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import WellnessBackground from '@/components/Shared/WellnessBackground';
@@ -30,6 +32,7 @@ const programSteps = [
 ];
 
 export default function ProgramJourneySection() {
+  const { t: translateLabel } = useLanguage();
   return (
     <section
       id="perjalanan-program"
@@ -41,16 +44,20 @@ export default function ProgramJourneySection() {
       <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
         <div className="mb-9 max-w-4xl sm:mb-11">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#AA2330]">
-            Bagaimana Cara Kerjanya
+            <LocalizedText value={'Bagaimana Cara Kerjanya'} />
           </p>
           <h2
             id="program-journey-heading"
             className="text-3xl font-semibold leading-tight tracking-tight text-[#292723] sm:text-4xl lg:text-[44px]"
           >
-            Perjalanan Program Anda di RAHO
+            <LocalizedText value={'Perjalanan Program Anda di RAHO'} />
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#69635A] sm:text-lg">
-            Pendampingan personal, dari konsultasi hingga evaluasi berkala.
+            <LocalizedText
+              value={
+                'Pendampingan personal, dari konsultasi hingga evaluasi berkala.'
+              }
+            />
           </p>
         </div>
 
@@ -61,7 +68,7 @@ export default function ProgramJourneySection() {
                 <div className="relative aspect-[4/3] overflow-hidden rounded-t-[19px]">
                   <Image
                     src={step.image}
-                    alt={step.alt}
+                    alt={translateLabel(step.alt ?? '')}
                     fill
                     sizes="(min-width: 1280px) 280px, (min-width: 1024px) 23vw, (min-width: 640px) 45vw, 90vw"
                     className="object-cover"
@@ -84,17 +91,19 @@ export default function ProgramJourneySection() {
                     </span>
                   )}
                   <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-[#B69133] text-lg font-semibold tabular-nums text-[#201A0E] ring-[5px] ring-white">
-                    <span className="sr-only">Langkah </span>
-                    {String(index + 1).padStart(2, '0')}
+                    <span className="sr-only">
+                      <LocalizedText value={'Langkah '} />
+                    </span>
+                    <LocalizedText value={String(index + 1).padStart(2, '0')} />
                   </span>
                 </div>
 
                 <div className="px-5 pb-7 pt-5 text-center lg:px-4">
                   <h3 className="text-lg font-semibold text-[#292723] sm:text-xl">
-                    {step.title}
+                    <LocalizedText value={step.title} />
                   </h3>
                   <p className="mx-auto mt-2 max-w-[220px] text-sm leading-6 text-[#69635A]">
-                    {step.description}
+                    <LocalizedText value={step.description} />
                   </p>
                 </div>
               </article>
@@ -103,7 +112,9 @@ export default function ProgramJourneySection() {
         </ol>
 
         <p className="mt-8 text-center text-sm leading-relaxed text-[#69635A] sm:mt-10 sm:text-base">
-          Setiap langkah disesuaikan dengan kebutuhan Anda.
+          <LocalizedText
+            value={'Setiap langkah disesuaikan dengan kebutuhan Anda.'}
+          />
         </p>
       </div>
     </section>

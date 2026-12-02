@@ -1,4 +1,5 @@
 'use client';
+import { LocalizedText, LanguageSwitcher } from '@/components/LanguageProvider';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -31,7 +32,7 @@ export default function Navbar() {
   };
 
   return (
-    <nav 
+    <nav
       className="relative text-white sticky top-0 z-50"
       style={{
         backgroundImage: 'url(/assets/Navbar.png)',
@@ -47,11 +48,15 @@ export default function Navbar() {
       <div className="relative max-w-7xl mx-auto px-6">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
-          <Link href="/" onClick={() => handleNavClick('/')} className="flex items-center py-2 z-10">
-            <Image 
-              src="/assets/LOGORAHO.png" 
-              alt="RAHO CLUB" 
-              width={100} 
+          <Link
+            href="/"
+            onClick={() => handleNavClick('/')}
+            className="flex items-center py-2 z-10"
+          >
+            <Image
+              src="/assets/LOGORAHO.png"
+              alt="RAHO CLUB"
+              width={100}
               height={20}
               className="object-contain"
               priority
@@ -69,7 +74,7 @@ export default function Navbar() {
                   isActiveLink(link.href) ? 'text-[#D6B85A]' : 'text-gray-100'
                 }`}
               >
-                {link.label}
+                <LocalizedText value={link.label} />
                 {isActiveLink(link.href) && (
                   <span className="absolute -bottom-1 left-0 w-full h-0.5 bg-[#D6B85A]"></span>
                 )}
@@ -77,6 +82,11 @@ export default function Navbar() {
             ))}
           </div>
 
+          {!pathname.startsWith('/admin') && (
+            <div className="relative z-10 ml-auto mr-2 lg:ml-0 lg:mr-0">
+              <LanguageSwitcher compact />
+            </div>
+          )}
           {/* Desktop CTA Button with Phone Icon */}
           <a
             href="https://api.whatsapp.com/send?phone=6287766677055&text=Halo%2C%20saya%20mendapatkan%20informasi%20tentang%20Raho%20Premier%20dari%20website.%20Saya%20tertarik%20untuk%20mengetahui%20lebih%20lanjut%20mengenai%20layanan%20yang%20tersedia.%20Bisa%20dibantu%20penjelasannya%3F"
@@ -85,24 +95,44 @@ export default function Navbar() {
             className="hidden lg:flex items-center gap-2 bg-gradient-to-r from-[#B69133] to-[#D6B85A] hover:from-[#D6B85A] hover:to-[#B69133] text-white px-6 py-2.5 rounded-full text-sm font-medium transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105 z-10"
           >
             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/>
+              <path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z" />
             </svg>
-            Hubungi Kami
+            <LocalizedText value={'Hubungi Kami'} />
           </a>
 
           {/* Mobile Menu Button */}
-          <button 
+          <button
             className="lg:hidden text-white p-2 z-10 hover:bg-white/10 rounded-lg transition-colors"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-label="Toggle menu"
           >
             {isMobileMenuOpen ? (
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
               </svg>
             ) : (
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
               </svg>
             )}
           </button>
@@ -119,10 +149,12 @@ export default function Navbar() {
                     href={link.href}
                     onClick={() => handleNavClick(link.href)}
                     className={`text-sm font-medium transition-colors hover:text-[#D6B85A] py-2 px-3 rounded-lg hover:bg-white/5 ${
-                      isActiveLink(link.href) ? 'text-[#D6B85A] bg-white/10' : 'text-gray-100'
+                      isActiveLink(link.href)
+                        ? 'text-[#D6B85A] bg-white/10'
+                        : 'text-gray-100'
                     }`}
                   >
-                    {link.label}
+                    <LocalizedText value={link.label} />
                   </Link>
                 ))}
                 <a
@@ -132,10 +164,14 @@ export default function Navbar() {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="flex items-center justify-center gap-2 bg-gradient-to-r from-[#B69133] to-[#D6B85A] hover:from-[#D6B85A] hover:to-[#B69133] text-white px-6 py-2.5 rounded-full text-sm font-medium transition-all duration-300 shadow-lg"
                 >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/>
+                  <svg
+                    className="w-5 h-5"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z" />
                   </svg>
-                  Hubungi Kami
+                  <LocalizedText value={'Hubungi Kami'} />
                 </a>
               </div>
             </div>

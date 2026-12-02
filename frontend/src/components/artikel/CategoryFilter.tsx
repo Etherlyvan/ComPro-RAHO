@@ -1,5 +1,11 @@
+'use client';
+import { LocalizedText, useLanguage } from '@/components/LanguageProvider';
 import { Activity, BookOpen, FileText, Users } from 'lucide-react';
-import { ARTICLE_CATEGORIES, CategoryFilterType, getCategoryDescription } from '@/lib/articleMeta';
+import {
+  ARTICLE_CATEGORIES,
+  CategoryFilterType,
+  getCategoryDescription,
+} from '@/lib/articleMeta';
 
 interface CategoryFilterProps {
   selectedCategory: CategoryFilterType;
@@ -19,6 +25,7 @@ export default function CategoryFilter({
   onCategoryChange,
   categoryCounts = {},
 }: CategoryFilterProps) {
+  const { t: translateLabel } = useLanguage();
   return (
     <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
       {ARTICLE_CATEGORIES.map((category) => {
@@ -30,7 +37,7 @@ export default function CategoryFilter({
             key={category.value}
             onClick={() => onCategoryChange(category.value)}
             aria-pressed={isSelected}
-            title={getCategoryDescription(category.value)}
+            title={translateLabel(getCategoryDescription(category.value) ?? '')}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold transition-all duration-300 sm:px-5 ${
               isSelected
                 ? 'border-[#B69133] bg-[#171717] text-white shadow-lg shadow-black/15'
@@ -38,13 +45,17 @@ export default function CategoryFilter({
             }`}
           >
             <Icon className="h-4 w-4" />
-            <span>{category.label}</span>
+            <span>
+              <LocalizedText value={category.label} />
+            </span>
             <span
               className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
-                isSelected ? 'bg-white/15 text-white' : 'bg-gray-100 text-gray-500'
+                isSelected
+                  ? 'bg-white/15 text-white'
+                  : 'bg-gray-100 text-gray-500'
               }`}
             >
-              {categoryCounts[category.value] ?? 0}
+              <LocalizedText value={categoryCounts[category.value] ?? 0} />
             </span>
           </button>
         );

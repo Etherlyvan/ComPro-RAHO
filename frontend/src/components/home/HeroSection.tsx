@@ -1,4 +1,5 @@
 'use client';
+import { LocalizedText } from '@/components/LanguageProvider';
 
 import Image from 'next/image';
 import LiquidGlassBackgroundThree from './LiquidGlassBackgroundThree';
@@ -20,21 +21,34 @@ export default function HeroSection() {
               className="object-contain"
             />
             <span className="text-xs font-medium tracking-wide sm:text-sm">
-              Teknologi Inti Raho Premier
+              <LocalizedText value={'Teknologi Inti Raho Premier'} />
             </span>
           </div>
         </div>
 
-        <h1 className="sr-only">Apa Itu Nano Bubble?</h1>
+        <h1 className="sr-only">
+          <LocalizedText value={'Apa Itu Nano Bubble?'} />
+        </h1>
 
         <div className="pointer-events-auto flex justify-center pb-1">
           <a
             href="#nano-bubble-info"
             className="inline-flex items-center gap-2 rounded-full border border-[#d6b85a]/45 bg-white/45 px-5 py-2.5 text-sm font-semibold text-[#5b3708] shadow-lg shadow-amber-950/10 backdrop-blur-md transition duration-300 hover:-translate-y-0.5 hover:bg-white/65"
           >
-            Lihat Penjelasan
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            <LocalizedText value={'Lihat Penjelasan'} />
+            <svg
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M19 9l-7 7-7-7"
+              />
             </svg>
           </a>
         </div>

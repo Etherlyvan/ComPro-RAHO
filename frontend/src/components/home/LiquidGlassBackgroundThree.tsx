@@ -1,13 +1,32 @@
 'use client';
+import { useLanguage } from '@/components/LanguageProvider';
 
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import {
-  MAX_DROPLETS, FIXED_DT_MS, MAX_FRAME_DT_MS, MAX_CATCHUP, MAX_ENTRIES,
-  DAMP, MOUSE_R, MOUSE_F, TENSION_RANGE, TENSION_F, MERGE_RATIO,
-  SPLIT_SPEED, SPLIT_MIN_R, MAX_SPEED, BOUNCE, WANDER_F, CENTER_PULL,
-  SOFT_STIFFNESS, SOFT_DAMPING,
-  type Droplet, vertexShader, fragmentShader, drawBackgroundTexture
+  MAX_DROPLETS,
+  FIXED_DT_MS,
+  MAX_FRAME_DT_MS,
+  MAX_CATCHUP,
+  MAX_ENTRIES,
+  DAMP,
+  MOUSE_R,
+  MOUSE_F,
+  TENSION_RANGE,
+  TENSION_F,
+  MERGE_RATIO,
+  SPLIT_SPEED,
+  SPLIT_MIN_R,
+  MAX_SPEED,
+  BOUNCE,
+  WANDER_F,
+  CENTER_PULL,
+  SOFT_STIFFNESS,
+  SOFT_DAMPING,
+  type Droplet,
+  vertexShader,
+  fragmentShader,
+  drawBackgroundTexture,
 } from './LiquidGlassShaders';
 
 interface LiquidGlassBackgroundThreeProps {
@@ -17,6 +36,7 @@ interface LiquidGlassBackgroundThreeProps {
 export default function LiquidGlassBackgroundThree({
   showTitle = true,
 }: LiquidGlassBackgroundThreeProps) {
+  const { language } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const dropsRef = useRef<Droplet[]>([]);
   const uidRef = useRef(0);
@@ -66,7 +86,7 @@ export default function LiquidGlassBackgroundThree({
       const h = renderer.domElement.height;
       bgCanvas.width = w;
       bgCanvas.height = h;
-      drawBackgroundTexture(bgCtx, w, h, { showTitle });
+      drawBackgroundTexture(bgCtx, w, h, { showTitle, language });
       bgTexture.needsUpdate = true;
     };
     updateBackground();
@@ -78,8 +98,11 @@ export default function LiquidGlassBackgroundThree({
     // Droplet data texture
     const dropletBuf = new Float32Array(MAX_ENTRIES * 4);
     const dropletTex = new THREE.DataTexture(
-      dropletBuf, MAX_ENTRIES, 1,
-      THREE.RGBAFormat, THREE.FloatType
+      dropletBuf,
+      MAX_ENTRIES,
+      1,
+      THREE.RGBAFormat,
+      THREE.FloatType,
     );
     dropletTex.minFilter = THREE.NearestFilter;
     dropletTex.magFilter = THREE.NearestFilter;
@@ -90,7 +113,12 @@ export default function LiquidGlassBackgroundThree({
       vertexShader,
       fragmentShader,
       uniforms: {
-        uRes: { value: new THREE.Vector2(renderer.domElement.width, renderer.domElement.height) },
+        uRes: {
+          value: new THREE.Vector2(
+            renderer.domElement.width,
+            renderer.domElement.height,
+          ),
+        },
         uData: { value: dropletTex },
         uBg: { value: bgTexture },
         uCount: { value: 0 },
@@ -109,15 +137,22 @@ export default function LiquidGlassBackgroundThree({
       const angle = Math.random() * Math.PI * 2;
       const spd = 0.0003 + Math.random() * 0.0008;
       const d: Droplet = {
-        id: uidRef.current++, x, y, r: scaledRadius, area,
+        id: uidRef.current++,
+        x,
+        y,
+        r: scaledRadius,
+        area,
         vx: vx || Math.cos(angle) * spd,
         vy: vy || Math.sin(angle) * spd,
         alive: true,
         wanderAngle: Math.random() * Math.PI * 2,
         wanderSpeed: 0.3 + Math.random() * 0.5,
-        softPrevX: x, softPrevY: y,
-        softOffX: 0, softOffY: 0,
-        softVelX: 0, softVelY: 0,
+        softPrevX: x,
+        softPrevY: y,
+        softOffX: 0,
+        softOffY: 0,
+        softVelX: 0,
+        softVelY: 0,
       };
       dropsRef.current.push(d);
       return d;
@@ -128,7 +163,7 @@ export default function LiquidGlassBackgroundThree({
       spawn(
         (Math.random() - 0.5) * 0.7,
         (Math.random() - 0.5) * 0.5,
-        0.03 + Math.random() * 0.05
+        0.03 + Math.random() * 0.05,
       );
     }
 
@@ -172,8 +207,10 @@ export default function LiquidGlassBackgroundThree({
             const f = s * TENSION_F;
             const fx = (dx / dist) * f;
             const fy = (dy / dist) * f;
-            a.vx += fx; a.vy += fy;
-            b.vx -= fx; b.vy -= fy;
+            a.vx += fx;
+            a.vy += fy;
+            b.vx -= fx;
+            b.vy -= fy;
           }
         }
       }
@@ -185,16 +222,32 @@ export default function LiquidGlassBackgroundThree({
         const sp = Math.sqrt(d.vx * d.vx + d.vy * d.vy);
         if (sp > MAX_SPEED) {
           const s = MAX_SPEED / sp;
-          d.vx *= s; d.vy *= s;
+          d.vx *= s;
+          d.vy *= s;
         }
-        d.x += d.vx; d.y += d.vy;
-        d.vx *= DAMP; d.vy *= DAMP;
+        d.x += d.vx;
+        d.y += d.vy;
+        d.vx *= DAMP;
+        d.vy *= DAMP;
 
-        const wx = aspect * 0.5, wy = 0.5;
-        if (d.x - d.r < -wx) { d.x = -wx + d.r; d.vx = Math.abs(d.vx) * BOUNCE; }
-        if (d.x + d.r > wx) { d.x = wx - d.r; d.vx = -Math.abs(d.vx) * BOUNCE; }
-        if (d.y - d.r < -wy) { d.y = -wy + d.r; d.vy = Math.abs(d.vy) * BOUNCE; }
-        if (d.y + d.r > wy) { d.y = wy - d.r; d.vy = -Math.abs(d.vy) * BOUNCE; }
+        const wx = aspect * 0.5,
+          wy = 0.5;
+        if (d.x - d.r < -wx) {
+          d.x = -wx + d.r;
+          d.vx = Math.abs(d.vx) * BOUNCE;
+        }
+        if (d.x + d.r > wx) {
+          d.x = wx - d.r;
+          d.vx = -Math.abs(d.vx) * BOUNCE;
+        }
+        if (d.y - d.r < -wy) {
+          d.y = -wy + d.r;
+          d.vy = Math.abs(d.vy) * BOUNCE;
+        }
+        if (d.y + d.r > wy) {
+          d.y = wy - d.r;
+          d.vy = -Math.abs(d.vy) * BOUNCE;
+        }
       }
     };
 
@@ -206,7 +259,8 @@ export default function LiquidGlassBackgroundThree({
         for (let j = i + 1; j < drops.length; j++) {
           const b = drops[j];
           if (!b.alive) continue;
-          const dx = b.x - a.x, dy = b.y - a.y;
+          const dx = b.x - a.x,
+            dy = b.y - a.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
           if (dist < (a.r + b.r) * MERGE_RATIO) {
             const na = a.area + b.area;
@@ -220,7 +274,7 @@ export default function LiquidGlassBackgroundThree({
           }
         }
       }
-      dropsRef.current = drops.filter(d => d.alive);
+      dropsRef.current = drops.filter((d) => d.alive);
     };
 
     const splitDroplets = () => {
@@ -232,35 +286,50 @@ export default function LiquidGlassBackgroundThree({
 
         const ha = d.area * 0.5;
         const nr = Math.sqrt(ha / Math.PI);
-        const nx = -d.vy / sp, ny = d.vx / sp;
+        const nx = -d.vy / sp,
+          ny = d.vx / sp;
         const off = nr * 0.7;
 
-        d.r = nr; d.area = ha;
-        d.x -= nx * off; d.y -= ny * off;
+        d.r = nr;
+        d.area = ha;
+        d.x -= nx * off;
+        d.y -= ny * off;
 
         add.push({
           id: uidRef.current++,
-          x: d.x + nx * off * 2, y: d.y + ny * off * 2,
-          r: nr, area: ha,
-          vx: d.vx + nx * sp * 0.35, vy: d.vy + ny * sp * 0.35,
+          x: d.x + nx * off * 2,
+          y: d.y + ny * off * 2,
+          r: nr,
+          area: ha,
+          vx: d.vx + nx * sp * 0.35,
+          vy: d.vy + ny * sp * 0.35,
           alive: true,
           wanderAngle: Math.random() * Math.PI * 2,
           wanderSpeed: 0.3 + Math.random() * 0.5,
-          softPrevX: d.x + nx * off * 2, softPrevY: d.y + ny * off * 2,
-          softOffX: 0, softOffY: 0, softVelX: 0, softVelY: 0,
+          softPrevX: d.x + nx * off * 2,
+          softPrevY: d.y + ny * off * 2,
+          softOffX: 0,
+          softOffY: 0,
+          softVelX: 0,
+          softVelY: 0,
         });
       }
-      for (const a of add) if (dropsRef.current.length < MAX_DROPLETS) dropsRef.current.push(a);
+      for (const a of add)
+        if (dropsRef.current.length < MAX_DROPLETS) dropsRef.current.push(a);
     };
 
     const updateSoftBodies = () => {
       for (const d of dropsRef.current) {
-        const dx = d.x - d.softPrevX, dy = d.y - d.softPrevY;
+        const dx = d.x - d.softPrevX,
+          dy = d.y - d.softPrevY;
         d.softVelX += (dx - d.softOffX) * SOFT_STIFFNESS;
         d.softVelY += (dy - d.softOffY) * SOFT_STIFFNESS;
-        d.softVelX *= SOFT_DAMPING; d.softVelY *= SOFT_DAMPING;
-        d.softOffX += d.softVelX; d.softOffY += d.softVelY;
-        d.softPrevX = d.x; d.softPrevY = d.y;
+        d.softVelX *= SOFT_DAMPING;
+        d.softVelY *= SOFT_DAMPING;
+        d.softOffX += d.softVelX;
+        d.softOffY += d.softVelY;
+        d.softPrevX = d.x;
+        d.softPrevY = d.y;
       }
     };
 
@@ -271,7 +340,7 @@ export default function LiquidGlassBackgroundThree({
         spawn(
           (Math.random() - 0.5) * aspectRef.current * 0.6,
           (Math.random() - 0.5) * 0.6,
-          0.025 + Math.random() * 0.03
+          0.025 + Math.random() * 0.03,
         );
       }
     };
@@ -285,7 +354,7 @@ export default function LiquidGlassBackgroundThree({
         spawn(
           mouse.x + (Math.random() - 0.5) * 0.02,
           mouse.y + (Math.random() - 0.5) * 0.02,
-          0.02 + Math.random() * 0.015
+          0.02 + Math.random() * 0.015,
         );
       }
     };
@@ -324,7 +393,8 @@ export default function LiquidGlassBackgroundThree({
     // Event handlers
     const handlePointerMove = (e: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
-      mouseRef.current.x = ((e.clientX - rect.left) / rect.width - 0.5) * aspectRef.current;
+      mouseRef.current.x =
+        ((e.clientX - rect.left) / rect.width - 0.5) * aspectRef.current;
       mouseRef.current.y = 0.5 - (e.clientY - rect.top) / rect.height;
       mouseRef.current.active = true;
     };
@@ -346,13 +416,20 @@ export default function LiquidGlassBackgroundThree({
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
       aspectRef.current = width / height;
-      material.uniforms.uRes.value.set(renderer.domElement.width, renderer.domElement.height);
+      material.uniforms.uRes.value.set(
+        renderer.domElement.width,
+        renderer.domElement.height,
+      );
       updateBackground();
     };
 
     renderer.domElement.addEventListener('pointermove', handlePointerMove);
-    renderer.domElement.addEventListener('pointerdown', () => { mouseRef.current.down = true; });
-    renderer.domElement.addEventListener('pointerup', () => { mouseRef.current.down = false; });
+    renderer.domElement.addEventListener('pointerdown', () => {
+      mouseRef.current.down = true;
+    });
+    renderer.domElement.addEventListener('pointerup', () => {
+      mouseRef.current.down = false;
+    });
     renderer.domElement.addEventListener('pointerleave', () => {
       mouseRef.current.active = false;
       mouseRef.current.down = false;
@@ -414,7 +491,13 @@ export default function LiquidGlassBackgroundThree({
       bgTexture.dispose();
       dropletTex.dispose();
     };
-  }, [showTitle]);
+  }, [showTitle, language]);
 
-  return <div ref={containerRef} className="absolute inset-0 h-full w-full" style={{ zIndex: 0 }} />;
+  return (
+    <div
+      ref={containerRef}
+      className="absolute inset-0 h-full w-full"
+      style={{ zIndex: 0 }}
+    />
+  );
 }

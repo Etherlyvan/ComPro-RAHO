@@ -1,3 +1,5 @@
+'use client';
+import { LocalizedText, useLanguage } from '@/components/LanguageProvider';
 import Image from 'next/image';
 import Link from 'next/link';
 import { FaInstagram, FaLinkedinIn, FaTiktok } from 'react-icons/fa';
@@ -21,6 +23,7 @@ const socialLinks = [
 ];
 
 export default function Footer() {
+  const { t: translateLabel } = useLanguage();
   return (
     <footer
       className="relative min-h-[451px] overflow-hidden bg-[#232323] text-white"
@@ -47,7 +50,11 @@ export default function Footer() {
               />
             </div>
             <p className="max-w-[310px] text-base leading-[1.8] text-white/65">
-              Bukan sekadar meredakan gejala - kami menyelami akar masalah dan bekerja hingga tingkat sel.
+              <LocalizedText
+                value={
+                  'Bukan sekadar meredakan gejala - kami menyelami akar masalah dan bekerja hingga tingkat sel.'
+                }
+              />
             </p>
 
             <div className="mt-9 flex items-center gap-6">
@@ -61,7 +68,7 @@ export default function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C7A130] text-white transition-colors hover:bg-[#D6B85A]"
-                    aria-label={item.label}
+                    aria-label={translateLabel(item.label ?? '')}
                   >
                     <Icon className="h-[17px] w-[17px]" />
                   </a>
@@ -74,48 +81,64 @@ export default function Footer() {
             <div className="mb-7">
               <Image
                 src="/assets/logo-imi-new.png"
-                alt="IMI - Inovasi Molekuler Indonesia"
+                alt={translateLabel('IMI - Inovasi Molekuler Indonesia')}
                 width={92}
                 height={50}
                 className="object-contain"
               />
             </div>
             <p className="max-w-[315px] text-base leading-[1.8] text-white/65">
-              Mitra kolaborasi Raho Premier dalam pengembangan edukasi, inovasi kesehatan, dan penguatan
-              ekosistem berbasis sains.
+              <LocalizedText
+                value={
+                  'Mitra kolaborasi Raho Premier dalam pengembangan edukasi, inovasi kesehatan, dan penguatan ekosistem berbasis sains.'
+                }
+              />
             </p>
           </div>
 
           <div>
-            <h3 className="mb-7 text-xl font-medium text-white">Tentang Kami dan Partnership</h3>
+            <h3 className="mb-7 text-xl font-medium text-white">
+              <LocalizedText value={'Tentang Kami dan Partnership'} />
+            </h3>
             <ul className="space-y-5 text-base">
               <li>
-                <Link href="/tentang-kami" className="text-white/65 transition-colors hover:text-[#D6B85A]">
-                  Tentang Kami
+                <Link
+                  href="/tentang-kami"
+                  className="text-white/65 transition-colors hover:text-[#D6B85A]"
+                >
+                  <LocalizedText value={'Tentang Kami'} />
                 </Link>
               </li>
               <li>
-                <Link href="/tentang-kami#partnership-overview" className="text-white/65 transition-colors hover:text-[#D6B85A]">
-                  Partnership
+                <Link
+                  href="/tentang-kami#partnership-overview"
+                  className="text-white/65 transition-colors hover:text-[#D6B85A]"
+                >
+                  <LocalizedText value={'Partnership'} />
                 </Link>
               </li>
               <li>
-                <Link href="/tentang-kami#partner-network" className="text-white/65 transition-colors hover:text-[#D6B85A]">
-                  Lokasi
+                <Link
+                  href="/tentang-kami#partner-network"
+                  className="text-white/65 transition-colors hover:text-[#D6B85A]"
+                >
+                  <LocalizedText value={'Lokasi'} />
                 </Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <h3 className="mb-7 text-xl font-medium text-white">Artikel Kesehatan</h3>
+            <h3 className="mb-7 text-xl font-medium text-white">
+              <LocalizedText value={'Artikel Kesehatan'} />
+            </h3>
             <ul className="space-y-5 text-base">
               <li>
                 <Link
                   href="/artikel-kesehatan?category=penyakit"
                   className="text-white/65 transition-colors hover:text-[#D6B85A]"
                 >
-                  Topik Kesehatan
+                  <LocalizedText value={'Topik Kesehatan'} />
                 </Link>
               </li>
               <li>
@@ -123,7 +146,7 @@ export default function Footer() {
                   href="/artikel-kesehatan?category=tindakan-medis"
                   className="text-white/65 transition-colors hover:text-[#D6B85A]"
                 >
-                  Teknologi dan Inovasi
+                  <LocalizedText value={'Teknologi dan Inovasi'} />
                 </Link>
               </li>
               <li>
@@ -131,7 +154,7 @@ export default function Footer() {
                   href="/artikel-kesehatan?category=kisah-pasien"
                   className="text-white/65 transition-colors hover:text-[#D6B85A]"
                 >
-                  Kisah Inspiratif
+                  <LocalizedText value={'Kisah Inspiratif'} />
                 </Link>
               </li>
             </ul>

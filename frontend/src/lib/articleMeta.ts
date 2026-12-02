@@ -43,7 +43,10 @@ export function getCategoryLabel(category: string): string {
 }
 
 export function getCategoryDescription(category: CategoryFilterType): string {
-  return ARTICLE_CATEGORIES.find((item) => item.value === category)?.description ?? 'Artikel kesehatan';
+  return (
+    ARTICLE_CATEGORIES.find((item) => item.value === category)?.description ??
+    'Artikel kesehatan'
+  );
 }
 
 export function formatArticleDate(
@@ -53,16 +56,22 @@ export function formatArticleDate(
     month: 'long',
     year: 'numeric',
   },
+  locale: string = 'id-ID',
 ) {
-  return new Intl.DateTimeFormat('id-ID', options).format(new Date(dateString));
+  return new Intl.DateTimeFormat(locale, options).format(new Date(dateString));
 }
 
 export function getReadingTime(content?: string | null) {
-  const words = stripHtml(content ?? '').split(/\s+/).filter(Boolean).length;
+  const words = stripHtml(content ?? '')
+    .split(/\s+/)
+    .filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 220));
 }
 
-export function getArticleSummary(article: { excerpt?: string | null; content: string }) {
+export function getArticleSummary(article: {
+  excerpt?: string | null;
+  content: string;
+}) {
   const summary = article.excerpt?.trim() || stripHtml(article.content);
   return summary.length > 170 ? `${summary.slice(0, 167).trim()}...` : summary;
 }

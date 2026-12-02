@@ -1,4 +1,5 @@
 'use client';
+import { LocalizedText, useLanguage } from '@/components/LanguageProvider';
 
 import Image from 'next/image';
 import { useImagePreloader } from '@/hooks/useImagePreloader';
@@ -14,6 +15,7 @@ interface PagePreloaderProps {
  * appearing with backgrounds popping in one by one.
  */
 export default function PagePreloader({ images }: PagePreloaderProps) {
+  const { t: translateLabel } = useLanguage();
   const { isLoaded, progress } = useImagePreloader(images);
 
   if (isLoaded) return null;
@@ -23,11 +25,11 @@ export default function PagePreloader({ images }: PagePreloaderProps) {
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-white transition-opacity duration-300"
       role="status"
       aria-live="polite"
-      aria-label="Memuat halaman"
+      aria-label={translateLabel('Memuat halaman')}
     >
       <Image
         src="/assets/icon.png"
-        alt="RAHO Club Premier"
+        alt={translateLabel('RAHO Club Premier')}
         width={64}
         height={64}
         className="mb-6 animate-pulse"
@@ -39,7 +41,10 @@ export default function PagePreloader({ images }: PagePreloaderProps) {
           style={{ width: `${progress}%` }}
         />
       </div>
-      <p className="mt-3 text-sm text-gray-500">Memuat halaman... {progress}%</p>
+      <p className="mt-3 text-sm text-gray-500">
+        <LocalizedText value={'Memuat halaman... '} />
+        <LocalizedText value={progress} />%
+      </p>
     </div>
   );
 }

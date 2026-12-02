@@ -1,11 +1,16 @@
 'use client';
+import { LocalizedText } from '@/components/LanguageProvider';
 
 import { usePathname } from 'next/navigation';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import ImageLightbox from '@/components/Shared/ImageLightbox';
 
-export default function LayoutContent({ children }: { children: React.ReactNode }) {
+export default function LayoutContent({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
   const isMicrosite = pathname === '/microsite';
   const isAdmin = pathname?.startsWith('/admin');
@@ -15,7 +20,7 @@ export default function LayoutContent({ children }: { children: React.ReactNode 
   if (isMicrosite) {
     return (
       <>
-        {children}
+        <LocalizedText value={children} />
         <ImageLightbox />
       </>
     );
@@ -26,7 +31,7 @@ export default function LayoutContent({ children }: { children: React.ReactNode 
     return (
       <>
         <Navbar />
-        {children}
+        <LocalizedText value={children} />
         <Footer />
       </>
     );
@@ -37,7 +42,7 @@ export default function LayoutContent({ children }: { children: React.ReactNode 
     return (
       <>
         <Navbar />
-        {children}
+        <LocalizedText value={children} />
         <ImageLightbox />
       </>
     );
@@ -47,7 +52,7 @@ export default function LayoutContent({ children }: { children: React.ReactNode 
   return (
     <>
       <Navbar />
-      {children}
+      <LocalizedText value={children} />
       <Footer />
       <ImageLightbox />
     </>

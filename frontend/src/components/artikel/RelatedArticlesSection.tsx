@@ -1,4 +1,5 @@
 'use client';
+import { LocalizedText, useLanguage } from '@/components/LanguageProvider';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -15,6 +16,7 @@ export default function RelatedArticlesSection({
   articles,
   currentArticleId,
 }: RelatedArticlesSectionProps) {
+  const { t: translateLabel } = useLanguage();
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const relatedArticles = articles
@@ -46,17 +48,17 @@ export default function RelatedArticlesSection({
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between md:mb-10">
           <div>
             <p className="mb-2 text-sm font-semibold uppercase tracking-[0.18em] text-[#B69133]">
-              Rekomendasi
+              <LocalizedText value={'Rekomendasi'} />
             </p>
             <h2 className="text-2xl font-bold text-gray-950 sm:text-3xl md:text-4xl">
-              Artikel Kesehatan Terkait
+              <LocalizedText value={'Artikel Kesehatan Terkait'} />
             </h2>
           </div>
           <Link
             href="/artikel-kesehatan"
             className="inline-flex items-center gap-2 text-sm font-semibold text-[#B69133] transition-colors hover:text-[#8B6F2E]"
           >
-            Lihat Semua
+            <LocalizedText value={'Lihat Semua'} />
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -72,7 +74,7 @@ export default function RelatedArticlesSection({
             <button
               onClick={prevSlide}
               className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition-colors hover:border-[#D6B85A] hover:text-[#B69133]"
-              aria-label="Artikel sebelumnya"
+              aria-label={translateLabel('Artikel sebelumnya')}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -83,9 +85,13 @@ export default function RelatedArticlesSection({
                   key={index}
                   onClick={() => setCurrentIndex(index)}
                   className={`h-2.5 rounded-full transition-all ${
-                    index === currentIndex ? 'w-8 bg-[#B69133]' : 'w-2.5 bg-gray-300'
+                    index === currentIndex
+                      ? 'w-8 bg-[#B69133]'
+                      : 'w-2.5 bg-gray-300'
                   }`}
-                  aria-label={`Ke kelompok artikel ${index + 1}`}
+                  aria-label={translateLabel(
+                    `Ke kelompok artikel ${index + 1}`,
+                  )}
                 />
               ))}
             </div>
@@ -93,7 +99,7 @@ export default function RelatedArticlesSection({
             <button
               onClick={nextSlide}
               className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#171717] text-white shadow-sm transition-colors hover:bg-[#8B6F2E]"
-              aria-label="Artikel berikutnya"
+              aria-label={translateLabel('Artikel berikutnya')}
             >
               <ChevronRight className="h-5 w-5" />
             </button>

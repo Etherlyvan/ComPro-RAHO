@@ -1,3 +1,5 @@
+'use client';
+import { LocalizedText, useLanguage } from '@/components/LanguageProvider';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface PaginationProps {
@@ -13,7 +15,13 @@ function getVisiblePages(currentPage: number, totalPages: number): PageItem[] {
     return Array.from({ length: totalPages }, (_, index) => index + 1);
   }
 
-  const pages = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
+  const pages = new Set([
+    1,
+    totalPages,
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+  ]);
   const sortedPages = Array.from(pages)
     .filter((page) => page >= 1 && page <= totalPages)
     .sort((a, b) => a - b);
@@ -28,7 +36,12 @@ function getVisiblePages(currentPage: number, totalPages: number): PageItem[] {
   }, []);
 }
 
-export default function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) {
+export default function Pagination({
+  currentPage,
+  totalPages,
+  onPageChange,
+}: PaginationProps) {
+  const { t: translateLabel } = useLanguage();
   if (totalPages <= 1) {
     return null;
   }
@@ -36,7 +49,10 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
   const visiblePages = getVisiblePages(currentPage, totalPages);
 
   return (
-    <nav className="flex justify-center" aria-label="Navigasi artikel">
+    <nav
+      className="flex justify-center"
+      aria-label={translateLabel('Navigasi artikel')}
+    >
       <div className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
         <button
           onClick={() => onPageChange(currentPage - 1)}
@@ -46,7 +62,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
               ? 'cursor-not-allowed text-gray-300'
               : 'text-gray-700 hover:bg-[#fff8e6] hover:text-[#B69133]'
           }`}
-          aria-label="Halaman sebelumnya"
+          aria-label={translateLabel('Halaman sebelumnya')}
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -64,10 +80,13 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
                 }`}
                 aria-current={currentPage === page ? 'page' : undefined}
               >
-                {page}
+                <LocalizedText value={page} />
               </button>
             ) : (
-              <span key={page} className="px-2 text-sm font-semibold text-gray-400">
+              <span
+                key={page}
+                className="px-2 text-sm font-semibold text-gray-400"
+              >
                 ...
               </span>
             ),
@@ -82,7 +101,7 @@ export default function Pagination({ currentPage, totalPages, onPageChange }: Pa
               ? 'cursor-not-allowed text-gray-300'
               : 'text-gray-700 hover:bg-[#fff8e6] hover:text-[#B69133]'
           }`}
-          aria-label="Halaman berikutnya"
+          aria-label={translateLabel('Halaman berikutnya')}
         >
           <ChevronRight className="h-5 w-5" />
         </button>

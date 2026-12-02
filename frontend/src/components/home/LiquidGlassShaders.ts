@@ -1,3 +1,4 @@
+import { translateText, type Language } from '@/lib/i18n';
 // Liquid Glass Shaders and Physics Constants
 
 export const MAX_DROPLETS = 40;
@@ -15,7 +16,7 @@ export const TENSION_F = 0.0004;
 export const MERGE_RATIO = 0.62;
 export const SPLIT_SPEED = 0.007; // Decreased from 0.013 for easier splitting
 export const SPLIT_MIN_R = 0.035; // Decreased from 0.04 to allow smaller droplets to split
-export const MAX_SPEED = 0.020; // Increased from 0.015 to allow faster movement
+export const MAX_SPEED = 0.02; // Increased from 0.015 to allow faster movement
 export const BOUNCE = 0.4;
 export const WANDER_F = 0.00004;
 export const CENTER_PULL = 0.000008;
@@ -153,7 +154,7 @@ function setFittedFont(
   minSize: number,
   maxSize: number,
   maxWidth: number,
-  weight: number
+  weight: number,
 ) {
   let size = Math.min(maxSize, Math.max(minSize, targetSize));
 
@@ -173,7 +174,7 @@ function drawWallpaperText(
   x: number,
   y: number,
   fillStyle: string | CanvasGradient,
-  opacity: number
+  opacity: number,
 ) {
   ctx.save();
   ctx.globalAlpha = opacity * 0.22;
@@ -192,6 +193,7 @@ function drawWallpaperText(
 }
 
 interface DrawBackgroundTextureOptions {
+  language?: Language;
   showTitle?: boolean;
 }
 
@@ -200,26 +202,26 @@ export function drawBackgroundTexture(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  options: DrawBackgroundTextureOptions = {}
+  options: DrawBackgroundTextureOptions = {},
 ) {
-  const { showTitle = true } = options;
+  const { showTitle = true, language = 'id' } = options;
   const grd = ctx.createLinearGradient(0, 0, width * 0.78, height);
-  grd.addColorStop(0, '#ffffff');      // Pure white
-  grd.addColorStop(0.32, '#fffef8');   // Very light cream
-  grd.addColorStop(0.68, '#fff9e8');   // Light cream (much lighter than before)
-  grd.addColorStop(1, '#f5ead0');      // Subtle warm beige (much lighter than #b69133)
+  grd.addColorStop(0, '#ffffff'); // Pure white
+  grd.addColorStop(0.32, '#fffef8'); // Very light cream
+  grd.addColorStop(0.68, '#fff9e8'); // Light cream (much lighter than before)
+  grd.addColorStop(1, '#f5ead0'); // Subtle warm beige (much lighter than #b69133)
   ctx.fillStyle = grd;
   ctx.fillRect(0, 0, width, height);
 
   ctx.save();
-  ctx.globalAlpha = 0.18;  // Reduced from 0.38 to make overlays more subtle
+  ctx.globalAlpha = 0.18; // Reduced from 0.38 to make overlays more subtle
   for (let i = 0; i < 5; i++) {
     const cx = width * (0.2 + i * 0.18);
     const cy = height * (0.3 + Math.sin(i * 1.3) * 0.25);
     const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, width * 0.35);
-    const hue = 40 + i * 5;  // Slightly adjusted hue range
-    rg.addColorStop(0, `hsla(${hue}, 45%, 88%, 0.35)`);  // Much lighter and less saturated
-    rg.addColorStop(1, `hsla(${hue}, 35%, 75%, 0)`);     // Lighter mid-tone
+    const hue = 40 + i * 5; // Slightly adjusted hue range
+    rg.addColorStop(0, `hsla(${hue}, 45%, 88%, 0.35)`); // Much lighter and less saturated
+    rg.addColorStop(1, `hsla(${hue}, 35%, 75%, 0)`); // Lighter mid-tone
     ctx.fillStyle = rg;
     ctx.fillRect(0, 0, width, height);
   }
@@ -229,8 +231,8 @@ export function drawBackgroundTexture(
 
   const centerX = width * 0.5;
   const titleCenterY = height * 0.5;
-  const apaText = 'Apa Itu';
-  const nanoText = 'Nano Bubble?';
+  const apaText = translateText('Apa Itu', language);
+  const nanoText = translateText('Nano Bubble?', language);
   const isNarrow = width < 640;
 
   ctx.save();
@@ -245,7 +247,7 @@ export function drawBackgroundTexture(
     isNarrow ? width * 0.07 : width * 0.045,
     height * 0.16,
     isNarrow ? width * 0.82 : width * 0.72,
-    800
+    800,
   );
 
   const nanoSize = setFittedFont(
@@ -255,7 +257,7 @@ export function drawBackgroundTexture(
     isNarrow ? width * 0.078 : width * 0.05,
     height * 0.17,
     isNarrow ? width * 0.9 : width * 0.86,
-    800
+    800,
   );
 
   const titleGap = Math.max(height * 0.012, Math.min(apaSize, nanoSize) * 0.12);
@@ -265,7 +267,12 @@ export function drawBackgroundTexture(
 
   drawWallpaperText(ctx, apaText, centerX, apaY, 'rgba(76, 48, 10, 0.9)', 0.9);
 
-  const goldGradient = ctx.createLinearGradient(width * 0.16, 0, width * 0.84, 0);
+  const goldGradient = ctx.createLinearGradient(
+    width * 0.16,
+    0,
+    width * 0.84,
+    0,
+  );
   goldGradient.addColorStop(0, '#fff2a6');
   goldGradient.addColorStop(0.48, '#d9aa36');
   goldGradient.addColorStop(1, '#fff6bf');
@@ -278,7 +285,7 @@ export function drawBackgroundTexture(
 function drawLegacyBackgroundTexture(
   ctx: CanvasRenderingContext2D,
   width: number,
-  height: number
+  height: number,
 ) {
   // Gradient background
   const grd = ctx.createLinearGradient(0, 0, width * 0.6, height);
@@ -323,7 +330,7 @@ function drawLegacyBackgroundTexture(
   // Main Hero Title - "Nano Bubble?" (with gradient effect simulation)
   const h2Size = Math.round(width * 0.09);
   ctx.font = `700 ${h2Size}px 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
-  
+
   // Simulate gradient by using golden color
   ctx.fillStyle = '#D6B85A';
   ctx.fillText('Nano Bubble?', width * 0.5, height * 0.35);
@@ -339,14 +346,14 @@ function drawLegacyBackgroundTexture(
   const descSize = Math.round(width * 0.016);
   ctx.font = `400 ${descSize}px 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
   ctx.globalAlpha = 0.85;
-  
+
   const descLines = [
     'Nano Bubble adalah gelembung gas berukuran nano yang memiliki',
     'karakteristik unik termasuk stabilitas tinggi dan luas permukaan besar.',
     'Karakteristik ini menjadikannya salah satu teknologi yang terus diteliti',
-    'untuk berbagai kebutuhan kesehatan.'
+    'untuk berbagai kebutuhan kesehatan.',
   ];
-  
+
   let yPos = height * 0.54;
   descLines.forEach((line) => {
     ctx.fillText(line, width * 0.5, yPos);
@@ -357,31 +364,35 @@ function drawLegacyBackgroundTexture(
   // Feature labels (4 features in a row)
   const featureSize = Math.round(width * 0.015);
   ctx.font = `600 ${featureSize}px 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
-  
+
   const features = [
     'Stabilitas yang Tinggi',
     'Luas Permukaan Besar',
     'Potensi Pengantaran Gas',
-    'Area Riset Berkembang'
+    'Area Riset Berkembang',
   ];
-  
+
   const startX = width * 0.15;
   const spacing = width * 0.22;
   yPos = height * 0.78;
-  
+
   features.forEach((feature, i) => {
-    const xPos = startX + (i * spacing);
+    const xPos = startX + i * spacing;
     ctx.fillText(feature, xPos, yPos);
-    
+
     // Feature description (smaller, lighter)
     ctx.font = `400 ${Math.round(featureSize * 0.75)}px 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
     ctx.globalAlpha = 0.65;
     ctx.fillText(
-      i === 0 ? 'Nano Bubble dapat' :
-      i === 1 ? 'Ukuran nano memberikan' :
-      i === 2 ? 'Memungkinkan distribusi' :
-      'Terus dieksplorasi',
-      xPos, yPos + featureSize * 1.5
+      i === 0
+        ? 'Nano Bubble dapat'
+        : i === 1
+          ? 'Ukuran nano memberikan'
+          : i === 2
+            ? 'Memungkinkan distribusi'
+            : 'Terus dieksplorasi',
+      xPos,
+      yPos + featureSize * 1.5,
     );
     ctx.globalAlpha = 1;
     ctx.font = `600 ${featureSize}px 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
@@ -391,6 +402,10 @@ function drawLegacyBackgroundTexture(
   const ctaSize = Math.round(width * 0.018);
   ctx.font = `500 ${ctaSize}px 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
   ctx.globalAlpha = 0.9;
-  ctx.fillText('Pelajari Nano Bubble Lebih Lanjut →', width * 0.5, height * 0.92);
+  ctx.fillText(
+    'Pelajari Nano Bubble Lebih Lanjut →',
+    width * 0.5,
+    height * 0.92,
+  );
   ctx.globalAlpha = 1;
 }
