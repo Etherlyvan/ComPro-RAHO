@@ -17,6 +17,7 @@ export default function EditArticle() {
   const router = useRouter();
   const params = useParams();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>('');
@@ -37,9 +38,17 @@ export default function EditArticle() {
   });
 
   useEffect(() => {
-    const token = localStorage.getItem('adminToken');
-    if (!token) {
-      router.push('/admin/login');
+    try {
+      const token = localStorage.getItem('adminToken');
+      if (!token) {
+        router.push('/admin/login');
+        return;
+      }
+    } catch {
+      setLoadError(
+        'Penyimpanan browser tidak dapat diakses. Izinkan penyimpanan situs agar sesi admin dapat digunakan.',
+      );
+      setLoading(false);
       return;
     }
     if (params.id) {
@@ -48,11 +57,20 @@ export default function EditArticle() {
   }, [params.id, router]);
 
   const fetchArticle = async () => {
+    setLoading(true);
+    setLoadError('');
     try {
       const res = await axios.get<Article>(
         `${process.env.NEXT_PUBLIC_API_URL}/articles/by-id/${params.id}`,
       );
       const article = res.data;
+      if (
+        !article ||
+        typeof article.title !== 'string' ||
+        typeof article.content !== 'string' ||
+        typeof article.slug !== 'string'
+      )
+        throw new Error('Data artikel tidak valid.');
       const hasRequestedDraft =
         new URLSearchParams(window.location.search).get('translationDraft') ===
         '1';
@@ -86,7 +104,9 @@ export default function EditArticle() {
       }
     } catch (error) {
       console.error('Error fetching article:', error);
-      alert('Gagal memuat artikel');
+      setLoadError(
+        'Artikel belum dapat dimuat. Coba lagi; jika tetap gagal, kembali ke daftar artikel.',
+      );
     } finally {
       setLoading(false);
     }
@@ -240,6 +260,35 @@ export default function EditArticle() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-gray-600">Loading...</div>
       </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-16">
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-white p-6"
+        >
+          <h1 className="text-xl font-semibold">Artikel belum dapat dibuka</h1>
+          <p className="mt-3 text-gray-600">{loadError}</p>
+          <div className="mt-5 flex gap-3">
+            <button
+              type="button"
+              onClick={fetchArticle}
+              className="rounded-lg bg-yellow-600 px-4 py-2 text-white"
+            >
+              Coba Lagi
+            </button>
+            <Link
+              href="/admin/articles"
+              className="rounded-lg border px-4 py-2"
+            >
+              Kembali ke Daftar Artikel
+            </Link>
+          </div>
+        </div>
+      </main>
     );
   }
 

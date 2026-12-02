@@ -74,3 +74,10 @@ Batch saving uses authenticated `PATCH /api/articles/:id/translation` with the d
 The ID/EN switch is grouped directly beside Contact Us in the desktop navbar. Both use a shared flex group with a small fixed gap rather than separate `justify-between` slots.
 
 Deploy both backend and frontend images for these changes. Backend regression check: `npm run check:translation-save`; frontend checks: `npm run check:i18n` and `npm run check:translations`.
+
+
+## Editor recovery
+
+The rich-text editor has an isolated error boundary: if its lazy-loaded module or render fails, the article form stays available with an editable HTML textarea containing the current value. Indonesian and English editor values stay separate. The fallback does not automatically save or reload the page. The admin article route also has retry/reload navigation instead of a generic white error screen. Failed API loads display a retry panel instead of an empty edit form, and unavailable browser storage is handled explicitly.
+
+The obsolete standalone `bullet` format was removed for Quill 2; bulleted lists remain available through the `list` format and toolbar. `npm run check:editor` mounts both real editors in a DOM test, checks independent editing and StrictMode cleanup, and simulates a failed editor module to verify fallback editing and content preservation. This is a regression/recovery test, not proof of a specific production crash cause.
