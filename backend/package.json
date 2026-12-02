@@ -10,7 +10,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:reset": "prisma migrate reset --force",
     "prisma:reset-seed": "prisma migrate reset --force && npm run seed",
-    "seed": "tsx src/scripts/seed.ts"
+    "seed": "tsx src/scripts/seed.ts",
+    "check:translation-save": "node scripts/check-translation-save.cjs"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"

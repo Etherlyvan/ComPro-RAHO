@@ -32,8 +32,85 @@ export default function AdminArticles() {
     { id: string; title: string; message: string }[]
   >([]);
   const [translationNotice, setTranslationNotice] = useState('');
+  const [savingDrafts, setSavingDrafts] = useState(false);
   const translationController = useRef<AbortController | null>(null);
   useEffect(() => () => translationController.current?.abort(), []);
+
+  const saveDraftsToArticles = async (targets: Article[]) => {
+    if (translationController.current || targets.length === 0) return;
+    const controller = new AbortController();
+    translationController.current = controller;
+    setTranslationBusy(true);
+    setSavingDrafts(true);
+    setTranslationErrors([]);
+    setTranslationNotice('');
+    try {
+      const result = await runTranslationQueue(
+        targets,
+        async (article) => {
+          const draft = drafts[article.id];
+          if (!draft)
+            throw new Error('Draf tidak tersedia. Muat ulang daftar artikel.');
+          const response = await axios.patch<Article>(
+            `${process.env.NEXT_PUBLIC_API_URL}/articles/${article.id}/translation`,
+            {
+              titleEn: draft.titleEn,
+              contentEn: draft.contentEn,
+              excerptEn: draft.excerptEn,
+              sourceVersion: draft.sourceVersion,
+            },
+            {
+              headers: {
+                Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+              },
+              signal: controller.signal,
+              timeout: 30000,
+            },
+          );
+          removeTranslationDraft(article.id);
+          setArticles((current) =>
+            current.map((item) =>
+              item.id === article.id ? response.data : item,
+            ),
+          );
+          setDrafts((current) => {
+            const next = { ...current };
+            delete next[article.id];
+            return next;
+          });
+        },
+        setProgress,
+        () => controller.signal.aborted,
+        (article, error) => {
+          const message = axios.isAxiosError(error)
+            ? error.response?.data?.error ||
+              'Terjemahan gagal disimpan. Silakan coba lagi.'
+            : error instanceof Error
+              ? error.message
+              : 'Draf tidak tersedia.';
+          setTranslationErrors((current) => [
+            ...current,
+            { id: article.id, title: article.title, message },
+          ]);
+          return (
+            axios.isAxiosError(error) &&
+            (!error.response || [401, 403].includes(error.response.status))
+          );
+        },
+      );
+      setTranslationNotice(
+        result.succeeded === 0
+          ? `Belum ada terjemahan yang tersimpan.${controller.signal.aborted ? ' Proses dihentikan.' : ' Periksa rincian error di bawah dan coba lagi.'}`
+          : `${result.succeeded} terjemahan tersimpan ke artikel, ${result.failed} gagal.${controller.signal.aborted ? ' Proses dihentikan.' : ''} Artikel yang sudah dipublikasikan sekarang menampilkan hasil tersimpan saat EN dipilih.`,
+      );
+    } finally {
+      translationController.current = null;
+      setTranslationBusy(false);
+      setSavingDrafts(false);
+      // Reconcile any request that finished on the server while cancellation was in flight.
+      await fetchArticles();
+    }
+  };
 
   const translateArticles = async (targets: Article[], openEditor = false) => {
     if (translationController.current || targets.length === 0) return;
@@ -95,7 +172,7 @@ export default function AdminArticles() {
         setTranslationNotice(
           result.succeeded === 0
             ? 'Belum ada draf yang berhasil dibuat. Periksa rincian error di bawah, lalu coba lagi setelah layanan terjemahan siap.'
-            : `${result.succeeded} draf berhasil dibuat, ${result.failed} gagal. Klik Periksa Draf, edit bila perlu, lalu Simpan Artikel untuk menampilkan versi EN di website.`,
+            : `${result.succeeded} draf berhasil dibuat, ${result.failed} gagal. Periksa Draf untuk mengedit, atau klik Simpan Semua Draf ke Artikel agar versi EN tampil di website.`,
         );
         if (openEditor && result.succeeded === 1)
           router.push(
@@ -242,8 +319,9 @@ export default function AdminArticles() {
                 kategori lain. Terjemahan yang sudah diisi tetap dipertahankan.
               </p>
               <p className="mt-1 text-sm text-gray-600">
-                Draf disimpan sementara di tab browser ini. Periksa dan simpan
-                tiap artikel agar versi EN tampil di website.
+                Draf belum tampil di website. Periksa hasilnya, lalu klik Simpan
+                Semua Draf ke Artikel agar versi EN tersedia. Anda tetap bisa
+                mengedit terjemahan setelah disimpan.
               </p>
             </div>
             <button
@@ -258,9 +336,31 @@ export default function AdminArticles() {
               className="shrink-0 rounded-lg bg-yellow-600 px-4 py-3 font-medium text-white hover:bg-yellow-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {translationBusy
-                ? 'Menerjemahkan...'
+                ? savingDrafts
+                  ? 'Menyimpan...'
+                  : 'Menerjemahkan...'
                 : `Translate Semua yang Belum Lengkap (${pendingTranslations(articles, drafts).length})`}
             </button>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={translationBusy || Object.keys(drafts).length === 0}
+              onClick={() =>
+                saveDraftsToArticles(
+                  articles.filter((article) => Boolean(drafts[article.id])),
+                )
+              }
+              className="rounded-lg bg-green-700 px-4 py-3 text-sm font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {savingDrafts
+                ? 'Menyimpan...'
+                : `Simpan Semua Draf ke Artikel (${Object.keys(drafts).length})`}
+            </button>
+            <p className="text-sm text-gray-600">
+              Menyimpan hanya kolom EN. Isi Indonesia dan status publikasi
+              tetap.
+            </p>
           </div>
           {progress && (
             <div className="mt-4" role="status" aria-live="polite">

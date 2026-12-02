@@ -63,3 +63,14 @@ Admin > Articles now has a **Translate ke EN** button for each incomplete articl
 Generated drafts live in `sessionStorage` in the current browser tab. They are not saved to the database or shown publicly until reviewed and saved. Click **Periksa Draf** to load a draft into the rich-text editor, edit it, and click **Simpan Artikel**. Existing non-empty English fields are preserved when completing partial translations. Closing the tab clears temporary drafts. If the article has changed since generation, its old draft is rejected using the article version (`updatedAt`). Successful article saves remove the temporary draft. No automatic publishing or publication-status changes occur during generation.
 
 Run `npm run check:translations` in frontend to verify draft persistence, stale-version handling, manual English preservation, queue sequencing, error handling, cancellation and storage limits.
+
+
+## Publishing saved English fields
+
+Generating a draft does not save it to the article. After reviewing the generated drafts in Admin > Articles, use **Simpan Semua Draf ke Artikel** to save English fields in a batch. Alternatively, open **Periksa Draf**, edit the text and use the editor's existing Save button. English can still be edited after saving. Only already-published articles become visible publicly; saving a translation never changes the original publication status or Indonesian content.
+
+Batch saving uses authenticated `PATCH /api/articles/:id/translation` with the draft's `sourceVersion`. It updates only `titleEn`, `contentEn` and `excerptEn`. A stale draft returns 409 instead of overwriting a newer edit. Successful saves remove temporary drafts. Article API reads and server-side article fetches bypass caches, and the public listing refreshes when the selected language changes.
+
+The ID/EN switch is grouped directly beside Contact Us in the desktop navbar. Both use a shared flex group with a small fixed gap rather than separate `justify-between` slots.
+
+Deploy both backend and frontend images for these changes. Backend regression check: `npm run check:translation-save`; frontend checks: `npm run check:i18n` and `npm run check:translations`.

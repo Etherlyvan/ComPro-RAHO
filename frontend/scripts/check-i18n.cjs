@@ -142,6 +142,20 @@ check('navbar and language buttons in both languages', () => {
   assert.match(en, /aria-label="English" aria-pressed="true"/);
   assert.match(id, /aria-label="Bahasa Indonesia" aria-pressed="true"/);
 });
+check(
+  'language switch and contact share a tightly spaced navbar action group',
+  () => {
+    const html = render('components/layout/Navbar.tsx');
+    const actions = html.slice(html.indexOf('data-navbar-actions'));
+    assert.match(actions, /items-center gap-2 sm:gap-3/);
+    const languageIndex = actions.indexOf('aria-label="Website language"');
+    const contactIndex = actions.indexOf('Contact Us');
+    assert.ok(languageIndex >= 0 && contactIndex > languageIndex);
+    assert.ok(
+      !actions.slice(languageIndex, contactIndex).includes('justify-between'),
+    );
+  },
+);
 check('home, split headings and calls to action', () => {
   const en = render('app/page.tsx');
   assert.match(en, /Restore/);

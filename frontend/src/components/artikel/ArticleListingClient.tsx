@@ -1,5 +1,5 @@
 'use client';
-import { LocalizedText } from '@/components/LanguageProvider';
+import { LocalizedText, useLanguage } from '@/components/LanguageProvider';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -60,6 +60,7 @@ function ArtikelKesehatanContent({
 }: {
   initialArticles: Article[];
 }) {
+  const { language } = useLanguage();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -72,8 +73,8 @@ function ArtikelKesehatanContent({
   const articlesPerPage = 9;
 
   useEffect(() => {
-    if (initialArticles.length === 0) fetchArticles();
-  }, [initialArticles.length]);
+    fetchArticles();
+  }, [language]);
 
   useEffect(() => {
     setSelectedCategory(parseCategoryFilter(searchParams.get('category')));

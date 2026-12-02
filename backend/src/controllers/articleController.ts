@@ -5,6 +5,7 @@ import { uploadToMinio, deleteFromMinio } from '../utils/fileUpload';
 const prisma = new PrismaClient();
 
 export const getAllArticles = async (req: Request, res: Response): Promise<void> => {
+  res.setHeader('Cache-Control', 'no-store');
   try {
     const articles = await prisma.article.findMany({
       orderBy: { createdAt: 'desc' },
@@ -16,6 +17,7 @@ export const getAllArticles = async (req: Request, res: Response): Promise<void>
 };
 
 export const getArticleById = async (req: Request, res: Response): Promise<void> => {
+  res.setHeader('Cache-Control', 'no-store');
   try {
     const article = await prisma.article.findUnique({
       where: { id: req.params.id },
@@ -31,6 +33,7 @@ export const getArticleById = async (req: Request, res: Response): Promise<void>
 };
 
 export const getArticleBySlug = async (req: Request, res: Response): Promise<void> => {
+  res.setHeader('Cache-Control', 'no-store');
   try {
     const article = await prisma.article.findUnique({
       where: { slug: req.params.slug },

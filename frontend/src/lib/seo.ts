@@ -17,7 +17,7 @@ export function absoluteImageUrl(imageUrl: string | null | undefined): string {
 export async function getPublishedArticles(): Promise<Article[]> {
   try {
     const response = await fetch(`${API_URL}/articles`, {
-      next: { revalidate: 300 },
+      cache: 'no-store',
     });
     if (!response.ok) return [];
     const articles = (await response.json()) as Article[];
@@ -27,14 +27,21 @@ export async function getPublishedArticles(): Promise<Article[]> {
   }
 }
 
-export async function getPublishedArticle(slug: string): Promise<Article | null> {
-  const response = await fetch(`${API_URL}/articles/${encodeURIComponent(slug)}`, {
-    next: { revalidate: 300 },
-  });
+export async function getPublishedArticle(
+  slug: string,
+): Promise<Article | null> {
+  const response = await fetch(
+    `${API_URL}/articles/${encodeURIComponent(slug)}`,
+    {
+      cache: 'no-store',
+    },
+  );
 
   if (response.status === 404) return null;
   if (!response.ok) {
-    throw new Error(`Gagal mengambil artikel dari API (status ${response.status})`);
+    throw new Error(
+      `Gagal mengambil artikel dari API (status ${response.status})`,
+    );
   }
 
   const article = (await response.json()) as Article;
@@ -59,7 +66,9 @@ export function createPageMetadata({
     title,
     description,
     alternates: { canonical },
-    robots: noIndex ? { index: false, follow: false } : { index: true, follow: true },
+    robots: noIndex
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
     openGraph: {
       title,
       description,
