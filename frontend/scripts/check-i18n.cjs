@@ -199,6 +199,32 @@ check(
     assert.match(card, /min read/);
   },
 );
+check(
+  'testimonial summaries are complete and escaped entities display as text',
+  () => {
+    const summary =
+      'I&#39;m sharing my experience. ' +
+      'A complete patient summary. '.repeat(15) +
+      'THE END OF THE SUMMARY';
+    const html = render('components/home/KisahPasienSection.tsx', {
+      articles: [{ ...article, excerptEn: summary }],
+    });
+    assert.match(html, /THE END OF THE SUMMARY/);
+    assert.doesNotMatch(html, /&amp;#39;/);
+    assert.match(html, /I&#x27;m sharing my experience/);
+    const fallback = render('components/home/KisahPasienSection.tsx', {
+      articles: [
+        {
+          ...article,
+          excerptEn: null,
+          contentEn:
+            '<p>First sentence.</p><p>The entire fallback content.</p>',
+        },
+      ],
+    });
+    assert.match(fallback, /The entire fallback content/);
+  },
+);
 check('article detail and dates use English', () => {
   const en = render('components/artikel/ArticleDetailClient.tsx', {
     initialArticle: article,

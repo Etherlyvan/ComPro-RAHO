@@ -6,7 +6,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import AuthImage from '@/components/Shared/AuthImage';
 import { Article } from '@/types';
-import { stripHtml } from '@/lib/sanitizeHtml';
+import { stripHtml, decodeTextEntities } from '@/lib/sanitizeHtml';
 
 interface KisahPasienSectionProps {
   articles: Article[];
@@ -20,38 +20,8 @@ export default function KisahPasienSection({
   const [currentIndex, setCurrentIndex] = useState(0);
   const itemsPerPage = 2;
 
-  // Helper function untuk mendapatkan excerpt singkat
-  const getShortExcerpt = (article: Article): string => {
-    // Jika ada excerpt dan tidak terlalu panjang, gunakan excerpt
-    if (article.excerpt && article.excerpt.length <= 150) {
-      return article.excerpt;
-    }
-
-    // Jika tidak ada excerpt atau terlalu panjang, ambil dari content
-    const content = stripHtml(article.content);
-
-    // Coba ambil kalimat pertama
-    const firstSentence = content.split(/[.!?]/)[0];
-
-    // Jika kalimat pertama terlalu panjang (>150 karakter), potong
-    if (firstSentence.length > 150) {
-      return firstSentence.substring(0, 147) + '...';
-    }
-
-    // Jika kalimat pertama terlalu pendek (<50 karakter), ambil 2 kalimat
-    if (firstSentence.length < 50) {
-      const sentences = content.split(/[.!?]/);
-      const twoSentences = sentences.slice(0, 2).join('. ');
-
-      if (twoSentences.length > 150) {
-        return twoSentences.substring(0, 147) + '...';
-      }
-
-      return twoSentences + (sentences.length > 2 ? '...' : '.');
-    }
-
-    return firstSentence + '...';
-  };
+  const getFullExcerpt = (article: Article): string =>
+    decodeTextEntities(stripHtml(article.excerpt?.trim() || article.content));
 
   const displayArticles = articles;
   const totalPages = Math.ceil(displayArticles.length / itemsPerPage);
@@ -166,8 +136,8 @@ export default function KisahPasienSection({
                         </div>
 
                         {/* Testimonial Content */}
-                        <blockquote className="text-gray-700 text-base md:text-lg leading-relaxed mb-6 italic">
-                          "<LocalizedText value={getShortExcerpt(article)} />"
+                        <blockquote className="mb-6 whitespace-pre-line break-words text-base italic leading-relaxed text-gray-700 [overflow-wrap:anywhere] md:text-lg">
+                          "<LocalizedText value={getFullExcerpt(article)} />"
                         </blockquote>
 
                         {/* Patient Info */}

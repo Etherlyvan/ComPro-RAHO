@@ -1,8 +1,20 @@
 import DOMPurify from 'dompurify';
 
 const ALLOWED_TAGS = [
-  'p', 'br', 'strong', 'em', 'u', 's', 'a', 'ul', 'ol', 'li',
-  'blockquote', 'h2', 'h3', 'span',
+  'p',
+  'br',
+  'strong',
+  'em',
+  'u',
+  's',
+  'a',
+  'ul',
+  'ol',
+  'li',
+  'blockquote',
+  'h2',
+  'h3',
+  'span',
 ];
 const ALLOWED_ATTR = ['href', 'target', 'rel', 'class'];
 
@@ -30,7 +42,47 @@ export function sanitizeHtml(html: string): string {
  * Strip HTML tags to produce a plain-text excerpt from rich text content.
  */
 export function stripHtml(html: string): string {
-  return normalizeRichTextWhitespace(html).replace(/<(.|\n)*?>/g, ' ').replace(/\s+/g, ' ').trim();
+  return normalizeRichTextWhitespace(html)
+    .replace(/<(.|\n)*?>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Decode plain-text entities without using browser-only DOM APIs. React escapes the result. */
+export function decodeTextEntities(text: string): string {
+  const named: Record<string, string> = {
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
+    nbsp: ' ',
+    ndash: '?',
+    mdash: '?',
+    hellip: '?',
+    lsquo: '?',
+    rsquo: '?',
+    ldquo: '?',
+    rdquo: '?',
+  };
+  let result = text;
+  // Handle legacy double-encoded text such as &amp;#39; as well.
+  for (let pass = 0; pass < 2; pass++) {
+    result = result.replace(
+      /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,
+      (entity, code: string) => {
+        if (!code.startsWith('#')) return named[code.toLowerCase()] ?? entity;
+        const hex = code[1].toLowerCase() === 'x';
+        const point = Number.parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);
+        return point > 0 &&
+          point <= 0x10ffff &&
+          !(point >= 0xd800 && point <= 0xdfff)
+          ? String.fromCodePoint(point)
+          : '\uFFFD';
+      },
+    );
+  }
+  return result;
 }
 
 function escapeHtml(text: string): string {
@@ -104,7 +156,9 @@ function markdownLiteToHtml(text: string): string {
         items.push(lines[i].replace(/^-\s+/, ''));
         i++;
       }
-      htmlParts.push(`<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`);
+      htmlParts.push(
+        `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`,
+      );
       continue;
     }
 
