@@ -93,7 +93,9 @@ export default function AdminArticles() {
         );
       else {
         setTranslationNotice(
-          `${result.succeeded} draf berhasil dibuat, ${result.failed} gagal. Klik Periksa Draf, edit bila perlu, lalu Simpan Artikel untuk menampilkan versi EN di website.`,
+          result.succeeded === 0
+            ? 'Belum ada draf yang berhasil dibuat. Periksa rincian error di bawah, lalu coba lagi setelah layanan terjemahan siap.'
+            : `${result.succeeded} draf berhasil dibuat, ${result.failed} gagal. Klik Periksa Draf, edit bila perlu, lalu Simpan Artikel untuk menampilkan versi EN di website.`,
         );
         if (openEditor && result.succeeded === 1)
           router.push(

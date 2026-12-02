@@ -1,5 +1,36 @@
 # Automatic article translation
 
+## Included translation engine setup
+
+The repository includes a LibreTranslate container with Indonesian and English models. The local Compose profile binds it only to `127.0.0.1:5100`. Production keeps it on the internal Docker network without publishing a port. Model downloads are persisted in a named volume; wait for the container to become healthy on first startup.
+
+For local npm development, start Docker Desktop, then run from the repository root:
+
+```sh
+docker compose --profile translation up -d translation
+docker compose --profile translation ps translation
+```
+
+Set `TRANSLATION_API_URL=http://127.0.0.1:5100/translate` in `backend/.env`, leave `TRANSLATION_API_KEY` empty for the included private engine, and restart the npm backend. These local values have been added to this workspace without replacing existing settings. A reusable template is in `backend/.env.translation.example`.
+
+For production Docker, run on the deployment server:
+
+```sh
+docker compose -f docker-compose.prod.yml up -d translation
+docker compose -f docker-compose.prod.yml ps translation
+docker compose -f docker-compose.prod.yml up -d --force-recreate backend
+```
+
+Production Compose now explicitly passes `TRANSLATION_API_URL` and `TRANSLATION_API_KEY` to the backend. Its default is `http://translation:5000/translate`. Editing `backend/.env` alone does not configure the production runner image. Hosted compatible providers can override these variables through the root Compose `.env` before recreating the backend.
+
+Test with non-article sample text before generating drafts:
+
+```powershell
+Invoke-RestMethod -Uri http://127.0.0.1:5100/translate -Method Post -ContentType application/json -Body '{"q":"Selamat pagi","source":"id","target":"en","format":"text"}'
+```
+
+References: [LibreTranslate installation](https://docs.libretranslate.com/guides/installation/) and [official Compose example](https://github.com/LibreTranslate/LibreTranslate/blob/main/docker-compose.yml).
+
 Existing articles are detected in Admin > Articles. Filter by incomplete/complete English translation, open an article, and click **Buat Terjemahan Otomatis ID ? EN**. Generated title, summary, and HTML content are editable drafts; click the existing Save button after reviewing. Existing English fields require confirmation before replacement. Generation failures do not change the fields. This also works on new articles.
 
 Backend configuration (server-side only):

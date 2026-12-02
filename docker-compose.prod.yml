@@ -6,6 +6,24 @@
 
 services:
 
+  # Internal translation engine; no public port is published.
+  translation:
+    image: ${TRANSLATION_IMAGE:-libretranslate/libretranslate:latest}
+    restart: unless-stopped
+    environment:
+      LT_LOAD_ONLY: en,id
+      LT_DISABLE_WEB_UI: "true"
+    volumes:
+      - translation_models:/home/libretranslate/.local:rw
+    healthcheck:
+      test: ["CMD-SHELL", "./venv/bin/python scripts/healthcheck.py"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 300s
+    networks:
+      - raho_network
+
   # # ── Nginx Proxy Manager (public ingress) ─────────────────
   # npm:
   #   image: jc21/nginx-proxy-manager:latest
@@ -98,6 +116,8 @@ services:
       NODE_ENV: production
       PORT: 5000
       API_PREFIX: /api
+      TRANSLATION_API_URL: ${TRANSLATION_API_URL:-http://translation:5000/translate}
+      TRANSLATION_API_KEY: ${TRANSLATION_API_KEY:-}
       MINIO_ENDPOINT: raho-minio
       MINIO_PORT: 9000
       MINIO_BUCKET: raho-uploads
@@ -246,3 +266,6 @@ secrets:
     file: ./secrets/MINIO_SECRET_KEY
   POSTGRES_PASSWORD:
     file: ./secrets/POSTGRES_PASSWORD
+
+volumes:
+  translation_models:
