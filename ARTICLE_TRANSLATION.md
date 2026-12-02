@@ -23,3 +23,12 @@ The public UI uses React `LocalizedText` and the `useLanguage` hook instead of D
 All public article entry points (cards, detail, related articles, home carousels and patient stories) select saved English fields. When an English excerpt is missing but English content exists, the summary is derived from that content. Article dates use the selected locale. If no English content is saved, the original article remains the fallback; the static UI dictionary cannot generate a translation of arbitrary database content. Configure the translation provider, generate a draft in Admin > Articles, review it, then save it.
 
 Validation: run `npm run check:i18n` and `npx tsc --noEmit` in frontend. The regression checks cover dictionary entries, static label coverage, both language variants, public pages, article surfaces, dates, location states, accessibility labels and canvas rendering. New user-facing strings should use `LocalizedText` or `t` and have a corresponding dictionary entry.
+
+
+## Admin list translation buttons
+
+Admin > Articles now has a **Translate ke EN** button for each incomplete article, and **Translate Semua yang Belum Lengkap** for all incomplete articles across categories. The bulk action skips complete articles and valid pending drafts. It processes one article at a time, reports progress and errors, and supports cancellation. Configuration, authentication, rate-limit and browser-storage failures stop the batch; completed drafts remain available. Missing service configuration is reported by the existing backend endpoint.
+
+Generated drafts live in `sessionStorage` in the current browser tab. They are not saved to the database or shown publicly until reviewed and saved. Click **Periksa Draf** to load a draft into the rich-text editor, edit it, and click **Simpan Artikel**. Existing non-empty English fields are preserved when completing partial translations. Closing the tab clears temporary drafts. If the article has changed since generation, its old draft is rejected using the article version (`updatedAt`). Successful article saves remove the temporary draft. No automatic publishing or publication-status changes occur during generation.
+
+Run `npm run check:translations` in frontend to verify draft persistence, stale-version handling, manual English preservation, queue sequencing, error handling, cancellation and storage limits.

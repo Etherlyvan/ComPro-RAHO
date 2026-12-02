@@ -8,6 +8,10 @@ import AuthImage from '@/components/Shared/AuthImage';
 import RichTextEditor from '@/components/Shared/RichTextEditor';
 import { toDisplayHtml } from '@/lib/sanitizeHtml';
 import { Article } from '@/types';
+import {
+  readTranslationDraft,
+  removeTranslationDraft,
+} from '@/lib/translationDrafts';
 
 export default function EditArticle() {
   const router = useRouter();
@@ -20,7 +24,9 @@ export default function EditArticle() {
   const [translating, setTranslating] = useState(false);
   const [translationMessage, setTranslationMessage] = useState('');
   const [formData, setFormData] = useState({
-    titleEn: '', contentEn: '', excerptEn: '',
+    titleEn: '',
+    contentEn: '',
+    excerptEn: '',
     title: '',
     slug: '',
     content: '',
@@ -43,10 +49,27 @@ export default function EditArticle() {
 
   const fetchArticle = async () => {
     try {
-      const res = await axios.get<Article>(`${process.env.NEXT_PUBLIC_API_URL}/articles/by-id/${params.id}`);
+      const res = await axios.get<Article>(
+        `${process.env.NEXT_PUBLIC_API_URL}/articles/by-id/${params.id}`,
+      );
       const article = res.data;
+      const hasRequestedDraft =
+        new URLSearchParams(window.location.search).get('translationDraft') ===
+        '1';
+      const draft = hasRequestedDraft ? readTranslationDraft(article) : null;
+      if (hasRequestedDraft)
+        setTranslationMessage(
+          draft
+            ? 'Draf terjemahan dimuat. Periksa dan edit hasilnya, lalu klik Simpan Artikel. Draf belum tampil di website.'
+            : 'Draf tidak tersedia atau artikel sudah berubah. Silakan buat terjemahan baru.',
+        );
       setFormData({
-        titleEn: article.titleEn || '', contentEn: article.contentEn ? toDisplayHtml(article.contentEn) : '', excerptEn: article.excerptEn || '',
+        titleEn: draft?.titleEn ?? article.titleEn ?? '',
+        contentEn:
+          (draft?.contentEn ?? article.contentEn)
+            ? toDisplayHtml((draft?.contentEn ?? article.contentEn)!)
+            : '',
+        excerptEn: draft?.excerptEn ?? article.excerptEn ?? '',
         title: article.title,
         slug: article.slug,
         // Normalize legacy plain-text/Markdown-lite content to proper HTML
@@ -71,19 +94,48 @@ export default function EditArticle() {
 
   const generateTranslation = async () => {
     if (!formData.title.trim() || isContentEmpty(formData.content)) {
-      setTranslationMessage('Isi judul dan konten Indonesia terlebih dahulu.'); return;
+      setTranslationMessage('Isi judul dan konten Indonesia terlebih dahulu.');
+      return;
     }
-    if ((formData.titleEn || formData.contentEn || formData.excerptEn) && !confirm('Ganti terjemahan Inggris di editor dengan draf baru?')) return;
-    setTranslating(true); setTranslationMessage('');
+    if (
+      (formData.titleEn || formData.contentEn || formData.excerptEn) &&
+      !confirm('Ganti terjemahan Inggris di editor dengan draf baru?')
+    )
+      return;
+    setTranslating(true);
+    setTranslationMessage('');
     try {
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/articles/translate`, {
-        title: formData.title, content: formData.content, excerpt: formData.excerpt,
-      }, {headers: {Authorization: `Bearer ${localStorage.getItem('adminToken')}`}, timeout: 70000});
-      setFormData(current => ({...current, titleEn: response.data.titleEn, contentEn: response.data.contentEn, excerptEn: response.data.excerptEn}));
-      setTranslationMessage('Draf terjemahan selesai. Silakan periksa/edit lalu klik Simpan Artikel.');
+      const response = await axios.post(
+        `${process.env.NEXT_PUBLIC_API_URL}/articles/translate`,
+        {
+          title: formData.title,
+          content: formData.content,
+          excerpt: formData.excerpt,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+          },
+          timeout: 70000,
+        },
+      );
+      setFormData((current) => ({
+        ...current,
+        titleEn: response.data.titleEn,
+        contentEn: response.data.contentEn,
+        excerptEn: response.data.excerptEn,
+      }));
+      setTranslationMessage(
+        'Draf terjemahan selesai. Silakan periksa/edit lalu klik Simpan Artikel.',
+      );
     } catch (error: any) {
-      setTranslationMessage(error.response?.data?.error || 'Gagal menghubungi layanan terjemahan. Coba lagi.');
-    } finally { setTranslating(false); }
+      setTranslationMessage(
+        error.response?.data?.error ||
+          'Gagal menghubungi layanan terjemahan. Coba lagi.',
+      );
+    } finally {
+      setTranslating(false);
+    }
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -136,7 +188,7 @@ export default function EditArticle() {
             headers: {
               'Content-Type': 'multipart/form-data',
             },
-          }
+          },
         );
       } else {
         // Send as JSON if no new image
@@ -150,16 +202,19 @@ export default function EditArticle() {
             headers: {
               'Content-Type': 'application/json',
             },
-          }
+          },
         );
       }
 
+      removeTranslationDraft(String(params.id));
       alert('Artikel berhasil diupdate!');
       router.push('/admin/articles');
     } catch (error: any) {
       console.error('Error updating article:', error);
       console.error('Error response:', error.response?.data);
-      alert(`Gagal mengupdate artikel: ${error.response?.data?.error || error.message}`);
+      alert(
+        `Gagal mengupdate artikel: ${error.response?.data?.error || error.message}`,
+      );
     } finally {
       setSaving(false);
     }
@@ -193,7 +248,10 @@ export default function EditArticle() {
       {/* Header */}
       <header className="bg-white shadow-sm">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <Link href="/admin/articles" className="text-yellow-600 hover:text-yellow-700 text-sm mb-2 inline-block">
+          <Link
+            href="/admin/articles"
+            className="text-yellow-600 hover:text-yellow-700 text-sm mb-2 inline-block"
+          >
             ← Kembali ke Daftar Artikel
           </Link>
           <h1 className="text-2xl font-bold text-gray-900">Edit Artikel</h1>
@@ -202,10 +260,16 @@ export default function EditArticle() {
 
       {/* Form */}
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-sm p-6 space-y-6">
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white rounded-lg shadow-sm p-6 space-y-6"
+        >
           {/* Title */}
           <div>
-            <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="title"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               Judul Artikel *
             </label>
             <input
@@ -221,7 +285,10 @@ export default function EditArticle() {
 
           {/* Slug */}
           <div>
-            <label htmlFor="slug" className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="slug"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               Slug (URL) *
             </label>
             <input
@@ -229,7 +296,9 @@ export default function EditArticle() {
               id="slug"
               required
               value={formData.slug}
-              onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, slug: e.target.value })
+              }
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-600 focus:border-transparent outline-none"
               placeholder="judul-artikel-anda"
             />
@@ -240,14 +309,19 @@ export default function EditArticle() {
 
           {/* Author */}
           <div>
-            <label htmlFor="author" className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="author"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               Nama Penulis
             </label>
             <input
               type="text"
               id="author"
               value={formData.author}
-              onChange={(e) => setFormData({ ...formData, author: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, author: e.target.value })
+              }
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-600 focus:border-transparent outline-none"
               placeholder="Contoh: Dr. Lina Wijaya"
             />
@@ -258,14 +332,19 @@ export default function EditArticle() {
 
           {/* Category */}
           <div>
-            <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="category"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               Kategori *
             </label>
             <select
               id="category"
               required
               value={formData.category}
-              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, category: e.target.value })
+              }
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-600 focus:border-transparent outline-none"
             >
               <option value="penyakit">Kesehatan</option>
@@ -290,7 +369,10 @@ export default function EditArticle() {
 
           {/* Image Upload */}
           <div>
-            <label htmlFor="image" className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="image"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               {currentImageUrl ? 'Ganti Gambar' : 'Upload Gambar'}
             </label>
             <input
@@ -302,7 +384,9 @@ export default function EditArticle() {
             />
             {imagePreview && (
               <div className="mt-4">
-                <p className="text-sm text-gray-600 mb-2">Preview Gambar Baru:</p>
+                <p className="text-sm text-gray-600 mb-2">
+                  Preview Gambar Baru:
+                </p>
                 <img
                   src={imagePreview}
                   alt="Preview"
@@ -311,20 +395,26 @@ export default function EditArticle() {
               </div>
             )}
             <p className="mt-1 text-sm text-gray-500">
-              Upload gambar baru untuk mengganti gambar lama (opsional, format: JPG, PNG)
+              Upload gambar baru untuk mengganti gambar lama (opsional, format:
+              JPG, PNG)
             </p>
           </div>
 
           {/* Excerpt */}
           <div>
-            <label htmlFor="excerpt" className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="excerpt"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               Ringkasan
             </label>
             <textarea
               id="excerpt"
               rows={3}
               value={formData.excerpt}
-              onChange={(e) => setFormData({ ...formData, excerpt: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, excerpt: e.target.value })
+              }
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-600 focus:border-transparent outline-none"
               placeholder="Ringkasan singkat artikel (opsional)"
             />
@@ -341,21 +431,66 @@ export default function EditArticle() {
               placeholder="Tulis konten artikel di sini..."
             />
             <p className="mt-1 text-sm text-gray-500">
-              Gunakan toolbar untuk mengatur format teks (bold, heading, list, dll).
+              Gunakan toolbar untuk mengatur format teks (bold, heading, list,
+              dll).
             </p>
           </div>
 
-<fieldset className="space-y-4 border rounded-lg p-4"><legend id="translation">Terjemahan English (opsional)</legend><button type="button" disabled={translating} onClick={generateTranslation} className="rounded bg-yellow-600 px-4 py-2 text-white disabled:opacity-50">{translating ? 'Menerjemahkan...' : 'Buat Terjemahan Otomatis ID ? EN'}</button><p role="status">{translationMessage}</p><p>Jika kosong, artikel menggunakan Bahasa Indonesia.</p><label className="block">English title<input className="block w-full border p-2" value={formData.titleEn} onChange={e => setFormData({...formData, titleEn: e.target.value})} /></label><label className="block">English summary<textarea className="block w-full border p-2" value={formData.excerptEn} onChange={e => setFormData({...formData, excerptEn: e.target.value})} /></label><label className="block">English content</label><RichTextEditor value={formData.contentEn} onChange={contentEn => setFormData({...formData, contentEn})} /></fieldset>
+          <fieldset className="space-y-4 border rounded-lg p-4">
+            <legend id="translation">Terjemahan English (opsional)</legend>
+            <button
+              type="button"
+              disabled={translating}
+              onClick={generateTranslation}
+              className="rounded bg-yellow-600 px-4 py-2 text-white disabled:opacity-50"
+            >
+              {translating
+                ? 'Menerjemahkan...'
+                : 'Buat Terjemahan Otomatis ID ? EN'}
+            </button>
+            <p role="status">{translationMessage}</p>
+            <p>Jika kosong, artikel menggunakan Bahasa Indonesia.</p>
+            <label className="block">
+              English title
+              <input
+                className="block w-full border p-2"
+                value={formData.titleEn}
+                onChange={(e) =>
+                  setFormData({ ...formData, titleEn: e.target.value })
+                }
+              />
+            </label>
+            <label className="block">
+              English summary
+              <textarea
+                className="block w-full border p-2"
+                value={formData.excerptEn}
+                onChange={(e) =>
+                  setFormData({ ...formData, excerptEn: e.target.value })
+                }
+              />
+            </label>
+            <label className="block">English content</label>
+            <RichTextEditor
+              value={formData.contentEn}
+              onChange={(contentEn) => setFormData({ ...formData, contentEn })}
+            />
+          </fieldset>
           {/* Published Status */}
           <div className="flex items-center">
             <input
               type="checkbox"
               id="published"
               checked={formData.published}
-              onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
+              onChange={(e) =>
+                setFormData({ ...formData, published: e.target.checked })
+              }
               className="w-4 h-4 text-yellow-600 border-gray-300 rounded focus:ring-yellow-600"
             />
-            <label htmlFor="published" className="ml-2 text-sm font-medium text-gray-700">
+            <label
+              htmlFor="published"
+              className="ml-2 text-sm font-medium text-gray-700"
+            >
               Publikasikan artikel
             </label>
           </div>

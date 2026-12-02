@@ -1,11 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import Link from 'next/link';
 import { translationComplete, hasText } from '@/lib/articleTranslation';
 import { Article } from '@/types';
+import {
+  pendingTranslations,
+  readTranslationDraft,
+  removeTranslationDraft,
+  writeTranslationDraft,
+  runTranslationQueue,
+  type TranslationDraft,
+  type QueueProgress,
+} from '@/lib/translationDrafts';
 import AuthImage from '@/components/Shared/AuthImage';
 import { useRequireAuth } from '@/hooks/useAuth';
 
@@ -16,6 +25,86 @@ export default function AdminArticles() {
   const [loading, setLoading] = useState(true);
   const [translationFilter, setTranslationFilter] = useState('all');
   const [filter, setFilter] = useState<string>('all');
+  const [drafts, setDrafts] = useState<Record<string, TranslationDraft>>({});
+  const [translationBusy, setTranslationBusy] = useState(false);
+  const [progress, setProgress] = useState<QueueProgress | null>(null);
+  const [translationErrors, setTranslationErrors] = useState<
+    { id: string; title: string; message: string }[]
+  >([]);
+  const [translationNotice, setTranslationNotice] = useState('');
+  const translationController = useRef<AbortController | null>(null);
+  useEffect(() => () => translationController.current?.abort(), []);
+
+  const translateArticles = async (targets: Article[], openEditor = false) => {
+    if (translationController.current || targets.length === 0) return;
+    const controller = new AbortController();
+    translationController.current = controller;
+    setTranslationBusy(true);
+    setTranslationErrors([]);
+    setTranslationNotice('');
+    try {
+      const result = await runTranslationQueue(
+        targets,
+        async (article) => {
+          const response = await axios.post(
+            `${process.env.NEXT_PUBLIC_API_URL}/articles/translate`,
+            {
+              title: article.title,
+              content: article.content,
+              excerpt: article.excerpt || '',
+            },
+            {
+              headers: {
+                Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+              },
+              signal: controller.signal,
+              timeout: 70000,
+            },
+          );
+          if (controller.signal.aborted)
+            throw new DOMException('Translation cancelled', 'AbortError');
+          const draft = writeTranslationDraft(article, response.data);
+          setDrafts((current) => ({ ...current, [article.id]: draft }));
+        },
+        setProgress,
+        () => controller.signal.aborted,
+        (article, error) => {
+          const message = axios.isAxiosError(error)
+            ? error.response?.data?.error ||
+              'Layanan terjemahan tidak dapat dihubungi. Silakan coba lagi.'
+            : error instanceof Error
+              ? error.message
+              : 'Terjemahan gagal dibuat.';
+          setTranslationErrors((current) => [
+            ...current,
+            { id: article.id, title: article.title, message },
+          ]);
+          // Stop a batch on configuration, authentication, rate-limit or local storage failures.
+          return (
+            !axios.isAxiosError(error) ||
+            !error.response ||
+            [401, 403, 429, 503].includes(error.response.status)
+          );
+        },
+      );
+      if (controller.signal.aborted)
+        setTranslationNotice(
+          'Proses dihentikan. Draf yang selesai tetap tersedia untuk diperiksa.',
+        );
+      else {
+        setTranslationNotice(
+          `${result.succeeded} draf berhasil dibuat, ${result.failed} gagal. Klik Periksa Draf, edit bila perlu, lalu Simpan Artikel untuk menampilkan versi EN di website.`,
+        );
+        if (openEditor && result.succeeded === 1)
+          router.push(
+            `/admin/articles/edit/${targets[0].id}?translationDraft=1#translation`,
+          );
+      }
+    } finally {
+      translationController.current = null;
+      setTranslationBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (isAuthenticated && !authLoading) {
@@ -25,8 +114,16 @@ export default function AdminArticles() {
 
   const fetchArticles = async () => {
     try {
-      const res = await axios.get<Article[]>(`${process.env.NEXT_PUBLIC_API_URL}/articles`);
+      const res = await axios.get<Article[]>(
+        `${process.env.NEXT_PUBLIC_API_URL}/articles`,
+      );
       setArticles(res.data);
+      const storedDrafts: Record<string, TranslationDraft> = {};
+      for (const article of res.data) {
+        const draft = readTranslationDraft(article);
+        if (draft) storedDrafts[article.id] = draft;
+      }
+      setDrafts(storedDrafts);
     } catch (error) {
       console.error('Error fetching articles:', error);
     } finally {
@@ -35,11 +132,18 @@ export default function AdminArticles() {
   };
 
   const handleDelete = async (id: string) => {
+    if (translationBusy) return;
     if (!confirm('Apakah Anda yakin ingin menghapus artikel ini?')) return;
 
     try {
       await axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/articles/${id}`);
-      setArticles(articles.filter(a => a.id !== id));
+      setArticles(articles.filter((a) => a.id !== id));
+      removeTranslationDraft(id);
+      setDrafts((current) => {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
       alert('Artikel berhasil dihapus');
     } catch (error) {
       console.error('Error deleting article:', error);
@@ -47,11 +151,20 @@ export default function AdminArticles() {
     }
   };
 
-  const filteredArticles = articles.filter(a => (filter === 'all' || a.category === filter) && (translationFilter === 'all' || (translationFilter === 'complete' ? translationComplete(a) : !translationComplete(a))));
+  const filteredArticles = articles.filter(
+    (a) =>
+      (filter === 'all' || a.category === filter) &&
+      (translationFilter === 'all' ||
+        (translationFilter === 'draft'
+          ? Boolean(drafts[a.id])
+          : translationFilter === 'complete'
+            ? translationComplete(a)
+            : !translationComplete(a))),
+  );
 
   const getCategoryLabel = (category: string) => {
     const labels: { [key: string]: string } = {
-      'penyakit': 'Kesehatan',
+      penyakit: 'Kesehatan',
       'tindakan-medis': 'Teknologi',
       'kisah-pasien': 'Kisah Inspiratif',
     };
@@ -60,7 +173,7 @@ export default function AdminArticles() {
 
   const getCategoryColor = (category: string) => {
     const colors: { [key: string]: string } = {
-      'penyakit': 'bg-blue-100 text-blue-800',
+      penyakit: 'bg-blue-100 text-blue-800',
       'tindakan-medis': 'bg-green-100 text-green-800',
       'kisah-pasien': 'bg-purple-100 text-purple-800',
     };
@@ -91,10 +204,15 @@ export default function AdminArticles() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex justify-between items-center">
             <div>
-              <Link href="/admin/dashboard" className="text-yellow-600 hover:text-yellow-700 text-sm mb-2 inline-block">
+              <Link
+                href="/admin/dashboard"
+                className="text-yellow-600 hover:text-yellow-700 text-sm mb-2 inline-block"
+              >
                 ← Kembali ke Dashboard
               </Link>
-              <h1 className="text-2xl font-bold text-gray-900">Kelola Artikel</h1>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Kelola Artikel
+              </h1>
             </div>
             <Link
               href="/admin/articles/create"
@@ -108,6 +226,88 @@ export default function AdminArticles() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <section
+          className="mb-6 rounded-xl border border-yellow-200 bg-white p-5 shadow-sm"
+          aria-label="Terjemahan artikel"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">
+                Translate Artikel ID → EN
+              </h2>
+              <p className="mt-1 text-sm text-gray-600">
+                Buat draf untuk semua artikel yang belum lengkap, termasuk di
+                kategori lain. Terjemahan yang sudah diisi tetap dipertahankan.
+              </p>
+              <p className="mt-1 text-sm text-gray-600">
+                Draf disimpan sementara di tab browser ini. Periksa dan simpan
+                tiap artikel agar versi EN tampil di website.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={
+                translationBusy ||
+                pendingTranslations(articles, drafts).length === 0
+              }
+              onClick={() =>
+                translateArticles(pendingTranslations(articles, drafts))
+              }
+              className="shrink-0 rounded-lg bg-yellow-600 px-4 py-3 font-medium text-white hover:bg-yellow-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {translationBusy
+                ? 'Menerjemahkan...'
+                : `Translate Semua yang Belum Lengkap (${pendingTranslations(articles, drafts).length})`}
+            </button>
+          </div>
+          {progress && (
+            <div className="mt-4" role="status" aria-live="polite">
+              <p className="text-sm text-gray-700">
+                {progress.completed}/{progress.total} diproses ·{' '}
+                {progress.succeeded} berhasil · {progress.failed} gagal
+              </p>
+              <progress
+                className="mt-2 h-2 w-full accent-yellow-600"
+                max={Math.max(1, progress.total)}
+                value={progress.completed}
+              />
+              {translationBusy && (
+                <p className="mt-1 truncate text-sm text-gray-500">
+                  {progress.currentTitle}
+                </p>
+              )}
+            </div>
+          )}
+          {translationBusy && (
+            <button
+              type="button"
+              onClick={() => translationController.current?.abort()}
+              className="mt-3 rounded border border-gray-300 px-3 py-2 text-sm"
+            >
+              Hentikan Proses
+            </button>
+          )}
+          {translationNotice && (
+            <p className="mt-3 text-sm text-gray-700" role="status">
+              {translationNotice}
+            </p>
+          )}
+          {Object.keys(drafts).length > 0 && (
+            <p className="mt-3 text-sm font-medium text-yellow-800">
+              {Object.keys(drafts).length} draf siap diperiksa dan belum
+              disimpan ke artikel.
+            </p>
+          )}
+          {translationErrors.length > 0 && (
+            <ul className="mt-3 space-y-2 text-sm text-red-700" role="alert">
+              {translationErrors.map((error) => (
+                <li key={error.id}>
+                  <strong>{error.title}:</strong> {error.message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
         {/* Filter */}
         <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
           <div className="flex flex-wrap gap-2">
@@ -129,7 +329,8 @@ export default function AdminArticles() {
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >
-              Kesehatan ({articles.filter(a => a.category === 'penyakit').length})
+              Kesehatan (
+              {articles.filter((a) => a.category === 'penyakit').length})
             </button>
             <button
               onClick={() => setFilter('tindakan-medis')}
@@ -139,7 +340,8 @@ export default function AdminArticles() {
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >
-              Teknologi ({articles.filter(a => a.category === 'tindakan-medis').length})
+              Teknologi (
+              {articles.filter((a) => a.category === 'tindakan-medis').length})
             </button>
             <button
               onClick={() => setFilter('kisah-pasien')}
@@ -149,12 +351,32 @@ export default function AdminArticles() {
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >
-              Kisah Inspiratif ({articles.filter(a => a.category === 'kisah-pasien').length})
+              Kisah Inspiratif (
+              {articles.filter((a) => a.category === 'kisah-pasien').length})
             </button>
           </div>
         </div>
 
-        <label className="mb-6 block">Terjemahan Inggris<select className="ml-3 rounded border p-2" value={translationFilter} onChange={e => setTranslationFilter(e.target.value)}><option value="all">Semua artikel</option><option value="missing">Belum lengkap ({articles.filter(a => !translationComplete(a)).length})</option><option value="complete">Lengkap ({articles.filter(translationComplete).length})</option></select></label>
+        <label className="mb-6 block">
+          Terjemahan Inggris
+          <select
+            className="ml-3 rounded border p-2"
+            value={translationFilter}
+            onChange={(e) => setTranslationFilter(e.target.value)}
+          >
+            <option value="all">Semua artikel</option>
+            <option value="draft">
+              Draf siap diperiksa ({Object.keys(drafts).length})
+            </option>
+            <option value="missing">
+              Belum lengkap (
+              {articles.filter((a) => !translationComplete(a)).length})
+            </option>
+            <option value="complete">
+              Lengkap ({articles.filter(translationComplete).length})
+            </option>
+          </select>
+        </label>
         {/* Articles Table */}
         {loading ? (
           <div className="text-center py-12">
@@ -163,8 +385,12 @@ export default function AdminArticles() {
         ) : filteredArticles.length === 0 ? (
           <div className="bg-white rounded-lg shadow-sm p-12 text-center">
             <div className="text-4xl mb-4">📝</div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Belum ada artikel</h3>
-            <p className="text-gray-600 mb-4">Mulai dengan menambahkan artikel pertama Anda</p>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">
+              Belum ada artikel
+            </h3>
+            <p className="text-gray-600 mb-4">
+              Mulai dengan menambahkan artikel pertama Anda
+            </p>
             <Link
               href="/admin/articles/create"
               className="inline-block bg-yellow-600 hover:bg-yellow-700 text-white px-6 py-2 rounded-lg font-medium transition-colors"
@@ -217,18 +443,33 @@ export default function AdminArticles() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getCategoryColor(article.category)}`}>
+                      <span
+                        className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getCategoryColor(article.category)}`}
+                      >
                         {getCategoryLabel(article.category)}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        article.published
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-800'
-                      }`}>
+                      <span
+                        className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                          article.published
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-gray-100 text-gray-800'
+                        }`}
+                      >
                         {article.published ? 'Published' : 'Draft'}
-                      </span><p className="mt-2 text-xs text-gray-600">{translationComplete(article) ? 'EN lengkap' : (hasText(article.titleEn) || hasText(article.contentEn) || hasText(article.excerptEn)) ? 'EN sebagian' : 'Belum ada EN'}</p>
+                      </span>
+                      <p className="mt-2 text-xs text-gray-600">
+                        {drafts[article.id]
+                          ? 'Draf EN siap diperiksa'
+                          : translationComplete(article)
+                            ? 'EN lengkap'
+                            : hasText(article.titleEn) ||
+                                hasText(article.contentEn) ||
+                                hasText(article.excerptEn)
+                              ? 'EN sebagian'
+                              : 'Belum ada EN'}
+                      </p>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {new Date(article.createdAt).toLocaleDateString('id-ID')}
@@ -242,12 +483,25 @@ export default function AdminArticles() {
                         Lihat
                       </Link>
                       <Link
-                        href={`/admin/articles/edit/${article.id}#translation`}
+                        href={`/admin/articles/edit/${article.id}${drafts[article.id] ? '?translationDraft=1' : ''}#translation`}
                         className="text-yellow-600 hover:text-yellow-900 mr-4"
                       >
-                        {translationComplete(article) ? 'Edit Terjemahan' : 'Buat / Lengkapi Terjemahan'}
+                        {drafts[article.id]
+                          ? 'Periksa Draf'
+                          : 'Edit Artikel / Terjemahan'}
                       </Link>
+                      {!translationComplete(article) && !drafts[article.id] && (
+                        <button
+                          type="button"
+                          disabled={translationBusy}
+                          onClick={() => translateArticles([article], true)}
+                          className="mr-4 rounded-lg bg-yellow-50 px-3 py-2 text-yellow-800 hover:bg-yellow-100 disabled:opacity-50"
+                        >
+                          Translate ke EN
+                        </button>
+                      )}
                       <button
+                        disabled={translationBusy}
                         onClick={() => handleDelete(article.id)}
                         className="text-red-600 hover:text-red-900"
                       >
